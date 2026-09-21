@@ -6,7 +6,91 @@
     <title>Ordens de Serviço - Sistema de Manutenção</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 </head>
-<body class="bg-light">
-    SASS
+<body>
+    <div class="container mt-4">
+        <h1 class="mb-4">Ordens de Serviço</h1>
+
+        <hr>
+
+        <h2>Abrir Ordem de Serviço</h2>
+
+        <form>
+            <div class="mb-3">
+                <label for="equipamento" class="form-label">Equipamento:</label>
+                <select class="form-select" id="equipamento">
+                    <option value="">Selecione um equipamento</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="tecnico" class="form-label">Técnico:</label>
+                <select class="form-select" id="tecnico">
+                    <option value="">Selecione um técnico</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="descricao" class="form-label">Descrição:</label>
+                <textarea class="form-control" id="descricao" rows="4" placeholder="Descreva o problema ou serviço necessário"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="prioridade" class="form-label">Prioridade</label>
+
+                <select class="form-select" id="prioridade">
+                    <option value="">Selecione uma prioridade</option>
+                    <option value="baixa">Baixa</option>
+                    <option value="media">Média</option>
+                    <option value="alta">Alta</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="data" class="form-label">
+                    Data
+                </label>
+
+                <input 
+                    type="date" 
+                    class="form-control" 
+                    id="data">
+            </div>
+
+            <div class="mb-3">
+                <label for="status" class="form-label">Status</label>
+
+                <select class="form-select" id="status">
+                    <option value="aberta">Aberta</option>
+                    <option value="andamento">Em andamento</option>
+                    <option value="concluida">Concluída</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Abrir ordem de serviço</button>
+        </form>
+
+        <hr>
+
+        <h2>Ordens de Serviço</h2>
+
+        <table class="table table-bordered">
+
+            <thead>
+                <tr>
+                    <th>Equipamento</th>
+                    <th>Técnico</th>
+                    <th>Descrição</th>
+                    <th>Prioridade</th>
+                    <th>Data</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody id="listaOrdens">
+                <!-- As ordens de serviço serão inseridas aqui -->
+            </tbody>
+
+        </table>
 </body>
 </html>

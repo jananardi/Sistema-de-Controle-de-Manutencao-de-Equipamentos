@@ -3,10 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Histórico - Sistema de Manutenção</title>
+    <title>Histórico de Manutenções - Sistema de Manutenção</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 </head>
-<body class="bg-light">
+<body>
+    <div class="container mt-4">
+        <h1>Histórico de Manutenções</h1>
+
+        <hr>
+
+        <div class="mb-3">
+            <label for="equipamento" class="form-label">Equipamento:</label>
+            <select class="form-select" id="equipamento">
+                <option value="">Selecione um equipamento</option>
+            </select>
+        </div>
+
+        <h2>Manutenções Realizadas</h2>
+
+        <table class="table table-bordered">
+
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Descrição</th>
+                    <th>Técnico</th>
+                    <th>Prioridade</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="historicoManutencoes">
+                <!-- O histórico será inserido aqui -->
+            </tbody>
+
+        </table>
+    </div>
+
+    <script src="../js/historico.js"></script>
     
 </body>
 </html>

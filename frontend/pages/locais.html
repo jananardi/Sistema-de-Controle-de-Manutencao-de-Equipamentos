@@ -6,7 +6,77 @@
     <title>Locais - Sistema de Manutenção</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 </head>
-<body class="bg-light">
+<body>
+    <div class="container mt-4">
+        <h1 class="mb-4">Locais</h1>
+        <p>Cadastro e gerenciamento de locais.</p>
+
+        <hr>
+
+        <h2>Cadastrar local</h2>
+
+        <form>
+            <div class="mb-3">
+                <label for="cep" class="form-label">CEP</label>
+                <input type="text" class="form-control" id="cep">
+                <button type="button" class="btn btn-primary" id="buscarCep">Buscar CEP</button>
+            </div>
+
+            <div class="mb-3">
+                <label for="logradouro" class="form-label">Logradouro:</label>
+                <input type="text" class="form-control" id="logradouro">
+            </div>
+
+            <div class="mb-3">
+                <label for="numero" class="form-label">Número:</label>
+                <input type="text" class="form-control" id="numero">
+            </div>
+
+            <div class="mb-3">
+                <label for="complemento" class="form-label">Complemento:</label>
+                <input type="text" class="form-control" id="complemento">
+            </div>
+
+            <div class="mb-3">
+                <label for="bairro" class="form-label">Bairro:</label>
+                <input type="text" class="form-control" id="bairro">
+            </div>
+
+            <div class="mb-3">
+                <label for="cidade" class="form-label">Cidade:</label>
+                <input type="text" class="form-control" id="cidade">
+            </div>
+
+            <div class="mb-3">
+                <label for="estado" class="form-label">Estado:</label>
+                <input type="text" class="form-control" id="estado">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Cadastrar</button>
+        </form>
+
+        <hr>
+
+        <h2>Locais cadastrados</h2>
+
+        <table class="table table-bordered">
+
+            <thead>
+                <tr>
+                    <th>Logradouro</th>
+                    <th>Número</th>
+                    <th>Bairro</th>
+                    <th>Cidade</th>
+                    <th>Estado</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody id="listaLocais">
+                <!-- Os equipamentos serão inseridos aqui -->
+            </tbody>
+
+        </table>
     
 </body>
 </html>

@@ -1,6 +1,33 @@
-:root {
-    --primary-color-ms: #0d6efd;
-    --background-color-ms: #f8f9fa;
-    --text-color-ms: #212529;
-    --sidebar-widht: 250px;
+body {
+    background-color: #f5f7fa !important;
+}
+
+.login-card {
+    border: none;
+    border-top: 4px solid #0d6efd;
+    border-radius: 10px;
+}
+
+.login-title {
+    color: #0d6efd;
+    font-weight: 600;
+}
+
+.form-label {
+    font-weight: 500;
+}
+
+.form-control:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+.btn-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.btn-primary:hover {
+    background-color: #0b5ed7;
+    border-color: #0b5ed7;
 }
