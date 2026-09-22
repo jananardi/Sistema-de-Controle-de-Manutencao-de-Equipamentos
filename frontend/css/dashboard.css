@@ -1,17 +1,86 @@
-.nav-link{
+body {
+    background-color: #f5f9ff !important;
+}
+
+main {
+    min-height: 100vh;
+}
+
+#searchInput {
     border-radius: 8px;
-    transition: background-color .3s ease;
+    padding: 10px 12px;
+    border: 1px solid #ced4da;
 }
 
-.nav-link:hover{
-    background-color: rgba(255,255,255,.15);
+#searchInput:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
 }
 
-.card{
+.btn-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 10px;
+}
+
+.btn-primary:hover {
+    background-color: #0b5ed7;
+    border-color: #0b5ed7;
+}
+
+.card {
     border: none;
     border-radius: 12px;
 }
 
-.card h2{
+.card.shadow-sm {
+    border-top: 4px solid #0d6efd;
+    box-shadow: 0 3px 12px rgba(6, 59, 102, 0.10) !important;
+}
+
+.card-body {
+    padding: 20px;
+}
+
+.card h6 {
+    color: #6c757d;
+    font-weight: 500;
+    margin-bottom: 8px;
+}
+
+.card h2 {
+    color: #0d6efd;
     font-weight: 700;
+    margin: 0;
+}
+
+.table {
+    background-color: #ffffff;
+    margin-bottom: 0;
+}
+
+.table thead th {
+    color: #495057;
+    font-weight: 600;
+    border-bottom: 2px solid #dbeafe;
+}
+
+.table tbody td {
+    color: #495057;
+    padding: 14px 10px;
+}
+
+footer {
+    text-align: center;
+    padding: 15px;
+    background-color: #ffffff;
+    border-top: 1px solid #e9ecef;
+    color: #6c757d;
+    font-size: 13px;
+}
+
+footer p {
+    margin: 0;
 }
