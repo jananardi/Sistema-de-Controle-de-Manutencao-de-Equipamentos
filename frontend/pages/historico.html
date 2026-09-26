@@ -33,12 +33,12 @@
                 </select>
             </div>
             <h2>Manutenções Realizadas</h2>
-            <form class="row g-3 mb-4">
+            <form id="searchForm" class="row g-3 mb-4">
                 <div class="col-md-8">
                     <input id="searchInput" type="text" class="form-control" placeholder="Pesquisar Histórico...">
                 </div>
                 <div class="col-md-4">
-                    <button class="btn btn-primary w-100">
+                    <button type="submit" class="btn btn-primary w-100">
                         Pesquisar
                     </button>
                 </div>
@@ -53,29 +53,7 @@
                         <th>Status</th>
                     </tr>
                 </thead>
-                <tbody id="historicoManutencoes">
-                    <tr>
-                        <td>20/09/2026</td>
-                        <td>Substituição de correia dentada e alinhamento de guias</td>
-                        <td>Carlos Eduardo</td>
-                        <td><span class="badge bg-danger">Alta</span></td>
-                        <td><span class="badge bg-success">Concluída</span></td>
-                    </tr>
-                    <tr>
-                        <td>15/07/2026</td>
-                        <td>Troca preventiva de óleo lubrificante e limpeza geral</td>
-                        <td>Mariana Silva</td>
-                        <td><span class="badge bg-info text-dark">Baixa</span></td>
-                        <td><span class="badge bg-success">Concluída</span></td>
-                    </tr>
-                    <tr>
-                        <td>03/05/2026</td>
-                        <td>Reparo de cabo elétrico rompido no painel de comando</td>
-                        <td>Roberto Lima</td>
-                        <td><span class="badge bg-warning text-dark">Média</span></td>
-                        <td><span class="badge bg-success">Concluída</span></td>
-                    </tr>
-                </tbody>
+                <tbody id="historicoManutencoes"></tbody>
             </table>
         </main>
     </div>

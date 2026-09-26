@@ -1,13 +1,8 @@
-console.log("Carregou o Dashboard =) !!!");
-
 const systemName = "Sistema de Controle de Manutenção";
 
 // let activeEquipments = 48;
 let maintenanceEquipments = 5;
 //let preventiveMaintenance = 10;
-
-console.log("Nome do sistema: " + systemName);
-console.info("Em manutenção: " + maintenanceEquipments);
 
 const equipments = [
     { id:1,
@@ -37,9 +32,6 @@ const equipments = [
     patrimony: "70-PP"
 }];
 
-console.table(equipments);
-
-
 const activeTotal = document.querySelector("#activesTotal");
 const preventiveTotal = document.querySelector("#preventiveTotal");
 const maintenanceEquipmentsTotal = document.querySelector("#maintenanceEquipmentsTotal");
@@ -48,9 +40,6 @@ const searchInput = document.getElementById("searchInput");
 const btnNewEquipment = document.getElementById("btnNewEquipment");
 const modalElement = document.getElementById("equipmentModal");
 const modal = new bootstrap.Modal(modalElement);
-
-console.log("activeTotal: "+ activeTotal.textContent);
-//activeTotal.textContent = 50;
 
 function dashboardRefresh() {
     
@@ -64,8 +53,6 @@ function dashboardRefresh() {
 
     activeTotal.textContent = actives;
     maintenanceEquipmentsTotal.textContent = inMaintenance;
-
-    console.log("Dashboard atualizado");
 
 }
 
@@ -94,7 +81,11 @@ function equipmentsTableRender(list) {
 
 equipmentsTableRender(equipments);
 
-searchInput.addEventListener("input", function () {
+const searchForm = document.getElementById("searchForm");
+
+searchForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    
     const term = searchInput.value.toLowerCase();
     
     const result = equipments.filter(equipment =>
