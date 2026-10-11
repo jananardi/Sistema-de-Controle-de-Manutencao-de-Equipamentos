@@ -1,7 +1,7 @@
-let tecnicos = JSON.parse(localStorage.getItem("tecnicos"));
+let technicians = JSON.parse(localStorage.getItem("technicians"));
 
-if (!tecnicos || tecnicos.length === 0) {
-    tecnicos = [
+if (!technicians || technicians.length === 0) {
+    technicians  = [
         {
             id: 1,
             nome: "Carlos Pereira",
@@ -25,32 +25,32 @@ if (!tecnicos || tecnicos.length === 0) {
         }
     ];
 
-    localStorage.setItem("tecnicos", JSON.stringify(tecnicos));
+    localStorage.setItem("technicians", JSON.stringify(technicians));
 }
 
-const formTecnico = document.getElementById("formTecnico");
-const listaTecnicos = document.getElementById("listaTecnicos");
+const formTechnical = document.getElementById("formTechnical");
+const listaTechnicians = document.getElementById("listaTechnicians");
 
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("searchInput");
 
-function salvarTecnicos() {
-    localStorage.setItem("tecnicos", JSON.stringify(tecnicos));
+function saveTechnicians() {
+    localStorage.setItem("technicians", JSON.stringify(technicians));
 }
 
-function tecnicosTableRender(lista) {
-    listaTecnicos.innerHTML = "";
+function techniciansTableRender(lista) {
+    listaTechnicians.innerHTML = "";
 
-    lista.forEach(tecnico => {
+    lista.forEach(technician => {
         const row = document.createElement("tr");
 
         row.innerHTML = `
-            <td>${tecnico.nome}</td>
-            <td>${tecnico.telefone}</td>
-            <td>${tecnico.email}</td>
+            <td>${technician.nome}</td>
+            <td>${technician.telefone}</td>
+            <td>${technician.email}</td>
             <td>
                 <span class="badge bg-secondary">
-                    ${tecnico.especialidade}
+                    ${technician.especialidade}
                 </span>
             </td>
             <td>
@@ -60,19 +60,19 @@ function tecnicosTableRender(lista) {
 
                 <button 
                     class="btn btn-sm btn-outline-danger"
-                    onclick="tecnicoExcluir(${tecnico.id})">
+                    onclick="technicianExcluir(${technician.id})">
                     Excluir
                 </button>
             </td>
         `;
 
-        listaTecnicos.appendChild(row);
+        listaTechnicians.appendChild(row);
     });
 }
 
-tecnicosTableRender(tecnicos);
+techniciansTableRender(technicians);
 
-formTecnico.addEventListener("submit", function(event) {
+formTechnical.addEventListener("submit", function(event) {
     event.preventDefault();
 
     const nome = document.getElementById("nome").value.trim();
@@ -93,12 +93,12 @@ formTecnico.addEventListener("submit", function(event) {
         especialidade: especialidade
     };
 
-    tecnicos.push(novoTecnico);
+    technicians.push(novoTecnico);
 
-    salvarTecnicos();
-    tecnicosTableRender(tecnicos);
+    saveTechnicians();
+    techniciansTableRender(technicians);
 
-    formTecnico.reset();
+    formTechnical.reset();
 
     alert("Técnico cadastrado com sucesso!");
 });
@@ -108,24 +108,24 @@ searchForm.addEventListener("submit", function(event) {
 
     const termo = searchInput.value.toLowerCase();
 
-    const resultado = tecnicos.filter(tecnico =>
-        tecnico.nome.toLowerCase().includes(termo)
+    const resultado = technicians.filter(technician =>
+        technician.nome.toLowerCase().includes(termo)
     );
 
-    tecnicosTableRender(resultado);
+    techniciansTableRender(resultado);
 });
 
-function tecnicoExcluir(id) {
-    const index = tecnicos.findIndex(
-        tecnico => tecnico.id === id
+function technicianExcluir(id) {
+    const index = technicians.findIndex(
+        technician => technician.id === id
     );
 
     if (index === -1) {
         return;
     }
 
-    tecnicos.splice(index, 1);
+    technicians.splice(index, 1);
 
-    salvarTecnicos();
-    tecnicosTableRender(tecnicos);
+    saveTechnicians();
+    techniciansTableRender(technicians);
 }

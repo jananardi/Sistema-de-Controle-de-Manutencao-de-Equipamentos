@@ -15,19 +15,19 @@
             <h4 class="sidebar-title">Manutenção</h4>
             <nav class="nav flex-column">
                 <a class="nav-link text-white" href="dashboard.html">Dashboard</a>
-                <a class="nav-link text-white" href="equipamentos.html">Equipamentos</a>
-                <a class="nav-link text-white" href="categorias.html">Categorias</a>
-                <a class="nav-link text-white" href="locais.html">Locais</a>
-                <a class="nav-link text-white" href="tecnicos.html">Tecnicos</a>
-                <a class="nav-link text-white active" href="ordens-servico.html">Ordens de Serviço</a>
-                <a class="nav-link text-white" href="historico.html">Histórico de Manutenções</a>
+                <a class="nav-link text-white" href="equipment.html">Equipamentos</a>
+                <a class="nav-link text-white" href="categories.html">Categorias</a>
+                <a class="nav-link text-white" href="locations.html">Locais</a>
+                <a class="nav-link text-white" href="technicians.html">Tecnicos</a>
+                <a class="nav-link text-white active" href="work-orders.html">Ordens de Serviço</a>
+                <a class="nav-link text-white" href="history.html">Histórico de Manutenções</a>
             </nav>
         </aside>
         <main class="flex-grow-1 p-4">
             <h1 class="mb-4">Ordens de Serviço</h1>
             <hr>
             <h2>Abrir Ordem de Serviço</h2>
-            <form id="formOrdem">
+            <form id="formOrder">
                 <div class="mb-3">
                     <label for="equipamento" class="form-label">Equipamento:</label>
                     <select class="form-select" id="equipamento">
@@ -91,7 +91,7 @@
                         <th>Ações</th>
                     </tr>
                 </thead>
-                <tbody id="listaOrdens"></tbody>
+                <tbody id="listaOrders"></tbody>
             </table>
         </main>
     </div>
@@ -104,6 +104,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js" integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y" crossorigin="anonymous"></script>
     <script src="../js/sidebar.js"></script>
-    <script src="../js/ordens-servico.js"></script>
+    <script src="../js/work-orders.js"></script>
 </body>
 </html>

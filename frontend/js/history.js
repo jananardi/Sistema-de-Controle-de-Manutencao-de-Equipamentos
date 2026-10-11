@@ -18,7 +18,7 @@ equipamentos.forEach(equipamento => {
 
 const ordens = JSON.parse(localStorage.getItem("ordens")) || [];
 
-const exemplosHistorico = [
+const exemploshistory = [
     {
         id: 1,
         equipamento: "Torno CNC (PAT-00123)",
@@ -48,17 +48,17 @@ const exemplosHistorico = [
     }
 ];
 
-let historico = ordens.filter(ordem =>
+let history = ordens.filter(ordem =>
     ordem.status === "concluida"
 );
 
-if (historico.length === 0) {
-    historico = exemplosHistorico;
+if (history.length === 0) {
+    history = exemploshistory;
 }
 
-function historicoTableRender(lista) {
+function historyTableRender(lista) {
 
-    historicoManutencoes.innerHTML = "";
+    historyManutencoes.innerHTML = "";
 
     lista.forEach(ordem => {
 
@@ -105,14 +105,14 @@ function historicoTableRender(lista) {
     });
 }
 
-historicoTableRender(historico);
+historyTableRender(history);
 
 equipamentoSelect.addEventListener("change", function() {
 
     const equipamentoId = equipamentoSelect.value;
 
     if (equipamentoId === "") {
-        historicoTableRender(historico);
+        historyTableRender(history);
         return;
     }
 
@@ -121,15 +121,15 @@ equipamentoSelect.addEventListener("change", function() {
     );
 
     if (!equipamento) {
-        historicoTableRender([]);
+        historyTableRender([]);
         return;
     }
 
-    const resultado = historico.filter(ordem =>
+    const resultado = history.filter(ordem =>
         ordem.equipamento.includes(equipamento.nome)
     );
 
-    historicoTableRender(resultado);
+    historyTableRender(resultado);
 });
 
 searchForm.addEventListener("submit", function(event) {
@@ -138,11 +138,11 @@ searchForm.addEventListener("submit", function(event) {
 
     const termo = searchInput.value.toLowerCase();
 
-    const resultado = historico.filter(ordem =>
+    const resultado = history.filter(ordem =>
         ordem.equipamento.toLowerCase().includes(termo) ||
         ordem.tecnico.toLowerCase().includes(termo) ||
         ordem.descricao.toLowerCase().includes(termo)
     );
 
-    historicoTableRender(resultado);
+    historyTableRender(resultado);
 });

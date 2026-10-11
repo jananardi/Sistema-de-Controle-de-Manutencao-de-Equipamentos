@@ -1,7 +1,7 @@
-let equipamentos = JSON.parse(localStorage.getItem("equipamentos"));
+let equipment = JSON.parse(localStorage.getItem("equipment"));
 
-if (!equipamentos || equipamentos.length === 0) {
-    equipamentos = [
+if (!equipment || equipment.length === 0) {
+    equipment = [
         {
             id: 1,
             nome: "Torno CNC",
@@ -22,35 +22,34 @@ if (!equipamentos || equipamentos.length === 0) {
         }
     ];
 
-    localStorage.setItem("equipamentos", JSON.stringify(equipamentos));
+    localStorage.setItem("equipment", JSON.stringify(equipment));
 }
-
 
 const categoriaSelect = document.getElementById("categoria");
 const localSelect = document.getElementById("local");
 
 const formCadastro = document.getElementById("formCadastro");
-const listaEquipamentos = document.getElementById("listaEquipamentos");
+const listaEquipment = document.getElementById("listaEquipment");
 
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("searchInput");
 
 
-function equipamentosTableRender(lista) {
+function equipmentTableRender(lista) {
 
-    listaEquipamentos.innerHTML = "";
+    listaEquipment.innerHTML = "";
 
-    lista.forEach(equipamento => {
+    lista.forEach(equipment => {
 
         const row = document.createElement("tr");
 
         let statusTexto = "";
         let statusClasse = "";
 
-        if (equipamento.status === "ativo") {
+        if (equipment.status === "ativo") {
             statusTexto = "Ativo";
             statusClasse = "bg-success";
-        } else if (equipamento.status === "manutencao") {
+        } else if (equipment.status === "manutencao") {
             statusTexto = "Em manutenção";
             statusClasse = "bg-warning text-dark";
         } else {
@@ -59,11 +58,11 @@ function equipamentosTableRender(lista) {
         }
 
         row.innerHTML = `
-            <td>${equipamento.nome}</td>
-            <td>${equipamento.patrimonio}</td>
-            <td>${equipamento.categoria}</td>
-            <td>${equipamento.local}</td>
-            <td>${equipamento.dataAquisicao}</td>
+            <td>${equipment.nome}</td>
+            <td>${equipment.patrimonio}</td>
+            <td>${equipment.categoria}</td>
+            <td>${equipment.local}</td>
+            <td>${equipment.dataAquisicao}</td>
 
             <td>
                 <span class="badge ${statusClasse}">
@@ -80,21 +79,19 @@ function equipamentosTableRender(lista) {
 
                 <button 
                     class="btn btn-sm btn-outline-danger"
-                    onclick="equipamentoExcluir(${equipamento.id})">
+                    onclick="equipmentExcluir(${equipment.id})">
                     Excluir
                 </button>
             </td>
         `;
 
-        listaEquipamentos.appendChild(row);
+        listaEquipment.appendChild(row);
     });
 }
 
 
-equipamentosTableRender(equipamentos);
+equipmentTableRender(equipment);
 
-
-// Cadastrar equipamento
 formCadastro.addEventListener("submit", function(event) {
 
     event.preventDefault();
@@ -111,7 +108,7 @@ formCadastro.addEventListener("submit", function(event) {
         return;
     }
 
-    const novoEquipamento = {
+    const novoEquipment = {
         id: Date.now(),
         nome: nome,
         patrimonio: patrimonio,
@@ -121,42 +118,36 @@ formCadastro.addEventListener("submit", function(event) {
         status: status
     };
 
-    equipamentos.push(novoEquipamento);
+    equipment.push(novoEquipment);
 
     localStorage.setItem(
-        "equipamentos",
-        JSON.stringify(equipamentos)
+        "equipment",
+        JSON.stringify(equipment)
     );
 
-    equipamentosTableRender(equipamentos);
+    equipmentTableRender(equipment);
 
     formCadastro.reset();
 
     alert("Equipamento cadastrado com sucesso!");
 });
 
-
-// Pesquisar equipamento
 searchForm.addEventListener("submit", function(event) {
 
     event.preventDefault();
 
     const termo = searchInput.value.toLowerCase();
 
-    const resultado = equipamentos.filter(equipamento =>
-        equipamento.nome.toLowerCase().includes(termo)
+    const resultado = equipment.filter(equipment =>
+        equipment.nome.toLowerCase().includes(termo)
     );
 
-    equipamentosTableRender(resultado);
+    equipmentTableRender(resultado);
 });
 
-
-// Carregar categorias e locais
 const categorias = JSON.parse(localStorage.getItem("categorias")) || [];
 const locais = JSON.parse(localStorage.getItem("locais")) || [];
 
-
-// Preencher categorias
 categorias.forEach(categoria => {
 
     const option = document.createElement("option");
@@ -167,8 +158,6 @@ categorias.forEach(categoria => {
     categoriaSelect.appendChild(option);
 });
 
-
-// Preencher locais
 locais.forEach(local => {
 
     const option = document.createElement("option");
@@ -179,12 +168,10 @@ locais.forEach(local => {
     localSelect.appendChild(option);
 });
 
+function equipmentExcluir(id) {
 
-// Excluir equipamento
-function equipamentoExcluir(id) {
-
-    const index = equipamentos.findIndex(
-        equipamento => equipamento.id === id
+    const index = equipment.findIndex(
+        equipment => equipment.id === id
     );
 
     if (index === -1) {
@@ -192,14 +179,14 @@ function equipamentoExcluir(id) {
         return;
     }
 
-    equipamentos.splice(index, 1);
+    equipment.splice(index, 1);
 
     localStorage.setItem(
-        "equipamentos",
-        JSON.stringify(equipamentos)
+        "equipment",
+        JSON.stringify(equipment)
     );
 
-    equipamentosTableRender(equipamentos);
+    equipmentTableRender(equipment);
 
     console.log("Equipamento removido:", id);
 }

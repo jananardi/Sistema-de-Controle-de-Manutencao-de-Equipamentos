@@ -1,7 +1,7 @@
-let locais = JSON.parse(localStorage.getItem("locais"));
+let locations = JSON.parse(localStorage.getItem("locations"));
 
-if (!locais || locais.length === 0) {
-    locais = [
+if (!locations || locations.length === 0) {
+    locations = [
         {
             id: 1,
             logradouro: "Av. Paulista",
@@ -20,35 +20,34 @@ if (!locais || locais.length === 0) {
         }
     ];
 
-    localStorage.setItem("locais", JSON.stringify(locais));
+    localStorage.setItem("locations", JSON.stringify(locations));
 }
 
-const formLocal = document.getElementById("formLocal");
-const listaLocais = document.getElementById("listaLocais");
+const formLocations = document.getElementById("formLocations");
+const listaLocations = document.getElementById("listaLocations");
 
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("searchInput");
 
 
-function salvarLocais() {
-    localStorage.setItem("locais", JSON.stringify(locais));
+function salvarLocations() {
+    localStorage.setItem("locations", JSON.stringify(locations));
 }
 
+function locationsTableRender(lista) {
 
-function locaisTableRender(lista) {
+    listaLocations.innerHTML = "";
 
-    listaLocais.innerHTML = "";
-
-    lista.forEach(local => {
+    lista.forEach(location => {
 
         const row = document.createElement("tr");
 
         row.innerHTML = `
-            <td>${local.logradouro}</td>
-            <td>${local.numero}</td>
-            <td>${local.bairro}</td>
-            <td>${local.cidade}</td>
-            <td>${local.estado}</td>
+            <td>${location.logradouro}</td>
+            <td>${location.numero}</td>
+            <td>${location.bairro}</td>
+            <td>${location.cidade}</td>
+            <td>${location.estado}</td>
 
             <td>
                 <button class="btn btn-sm btn-outline-primary">
@@ -57,24 +56,24 @@ function locaisTableRender(lista) {
 
                 <button
                     class="btn btn-sm btn-outline-danger"
-                    onclick="localExcluir(${local.id})">
+                    onclick="locationExcluir(${location.id})">
                     Excluir
                 </button>
             </td>
         `;
 
-        listaLocais.appendChild(row);
+        listaLocations.appendChild(row);
     });
 }
 
-locaisTableRender(locais);
+locationsTableRender(locations);
 
 
-formLocal.addEventListener("submit", function(event) {
+formLocations.addEventListener("submit", function(event) {
 
     event.preventDefault();
 
-    const novoLocal = {
+    const novoLocation = {
         id: Date.now(),
         cep: document.getElementById("cep").value,
         logradouro: document.getElementById("logradouro").value,
@@ -85,18 +84,18 @@ formLocal.addEventListener("submit", function(event) {
         estado: document.getElementById("estado").value
     };
 
-    if (novoLocal.logradouro.trim() === "") {
+    if (novoLocation.logradouro.trim() === "") {
         alert("Informe o logradouro.");
         return;
     }
 
-    locais.push(novoLocal);
+    locations.push(novoLocation);
 
-    salvarLocais();
+    salvarLocations();
 
-    locaisTableRender(locais);
+    locationsTableRender(locations);
 
-    formLocal.reset();
+    formLocations.reset();
 });
 
 searchForm.addEventListener("submit", function(event) {
@@ -105,26 +104,26 @@ searchForm.addEventListener("submit", function(event) {
 
     const termo = searchInput.value.toLowerCase();
 
-    const resultado = locais.filter(local =>
-        local.logradouro.toLowerCase().includes(termo)
+    const resultado = locations.filter(location =>
+        location.logradouro.toLowerCase().includes(termo)
     );
 
-    locaisTableRender(resultado);
+    locationsTableRender(resultado);
 });
 
-function localExcluir(id) {
+function locationExcluir(id) {
 
-    const index = locais.findIndex(
-        local => local.id === id
+    const index = locations.findIndex(
+        location => location.id === id
     );
 
     if (index === -1) {
         return;
     }
 
-    locais.splice(index, 1);
+    locations.splice(index, 1);
 
-    salvarLocais();
+    salvarLocations();
 
-    locaisTableRender(locais);
+    locationsTableRender(locations);
 }

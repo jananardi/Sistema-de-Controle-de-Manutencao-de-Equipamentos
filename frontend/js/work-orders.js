@@ -1,7 +1,7 @@
-let ordens = JSON.parse(localStorage.getItem("ordens")) || [];
+let orders = JSON.parse(localStorage.getItem("ordens")) || [];
 
-const formOrdem = document.getElementById("formOrdem");
-const listaOrdens = document.getElementById("listaOrdens");
+const formOrder = document.getElementById("formOrder");
+const listaOrders = document.getElementById("listaOrders");
 
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("searchInput");
@@ -35,9 +35,9 @@ function salvarOrdens() {
     localStorage.setItem("ordens", JSON.stringify(ordens));
 }
 
-function ordensTableRender(lista) {
+function ordersTableRender(lista) {
 
-    listaOrdens.innerHTML = "";
+    listaOrders.innerHTML = "";
 
     lista.forEach(ordem => {
 
@@ -107,13 +107,13 @@ function ordensTableRender(lista) {
             </td>
         `;
 
-        listaOrdens.appendChild(row);
+        listaOrders.appendChild(row);
     });
 }
 
-ordensTableRender(ordens);
+ordersTableRender(orders);
 
-formOrdem.addEventListener("submit", function(event) {
+formOrder.addEventListener("submit", function(event) {
 
     event.preventDefault();
 
@@ -180,13 +180,13 @@ formOrdem.addEventListener("submit", function(event) {
     };
 
 
-    ordens.push(novaOrdem);
+    orders.push(novaOrdem);
 
     salvarOrdens();
 
-    ordensTableRender(ordens);
+    ordersTableRender(orders);
 
-    formOrdem.reset();
+    formOrder.reset();
 
     alert("Ordem de serviço cadastrada com sucesso!");
 });
