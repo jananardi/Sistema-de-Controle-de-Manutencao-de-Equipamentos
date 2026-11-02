@@ -1,0 +1,115 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  TECNICO
+}
+
+enum StatusEquipamento {
+  ATIVO
+  EM_MANUTENCAO
+  INATIVO
+}
+
+enum StatusOS {
+  ABERTA
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum PrioridadeOS {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
+model Usuario {
+  id        String   @id @default(uuid())
+  firebaseId String  @unique
+  nome      String
+  email     String   @unique
+  cargo     Role     @default(TECNICO)
+  createdAt DateTime @default(now())
+}
+
+model Categoria {
+  id           String        @id @default(uuid())
+  nome         String
+  equipamentos Equipamento[]
+}
+
+model Local {
+  id           String        @id @default(uuid())
+  nome         String
+  cep          String
+  logradouro   String
+  bairro       String
+  cidade       String
+  uf           String
+  equipamentos Equipamento[]
+}
+
+model Tecnico {
+  id           String   @id @default(uuid())
+  nome         String
+  telefone     String
+  email        String   @unique
+  especialidade String
+  ordens       OrdemServico[]
+}
+
+model Equipamento {
+  id            String             @id @default(uuid())
+  nome          String
+  patrimonio    String             @unique
+  dataAquisicao DateTime
+  status        StatusEquipamento  @default(ATIVO)
+  fotoUrl       String?
+  
+  categoriaId   String
+  categoria     Categoria          @relation(fields: [categoriaId], references: [id])
+  
+  localId       String
+  local         Local              @relation(fields: [localId], references: [id])
+  
+  ordens        OrdemServico[]
+  historicos    HistoricoManutencao[]
+}
+
+model OrdemServico {
+  id            String               @id @default(uuid())
+  descricao     String
+  prioridade    PrioridadeOS         @default(MEDIA)
+  status        StatusOS             @default(ABERTA)
+  dataAbertura  DateTime             @default(now())
+  dataConclusao DateTime?
+  
+  equipamentoId String
+  equipamento   Equipamento          @relation(fields: [equipamentoId], references: [id])
+  
+  tecnicoId     String
+  tecnico       Tecnico              @relation(fields: [tecnicoId], references: [id])
+  
+  historicos    HistoricoManutencao[]
+}
+
+model HistoricoManutencao {
+  id             String       @id @default(uuid())
+  data           DateTime     @default(now())
+  observacoes    String
+  
+  equipamentoId  String
+  equipamento    Equipamento  @relation(fields: [equipamentoId], references: [id])
+  
+  ordemServicoId String?
+  ordemServico   OrdemServico? @relation(fields: [ordemServicoId], references: [id])
+}

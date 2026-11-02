@@ -1,99 +1,108 @@
+const API_BASE_URL = "http://localhost:3000/api";
+
 const equipamentoSelect = document.getElementById("equipamento");
 const historicoManutencoes = document.getElementById("historicoManutencoes");
-
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("searchInput");
 
-const equipamentos = JSON.parse(localStorage.getItem("equipamentos")) || [];
+let historicosCompletos = [];
 
-equipamentos.forEach(equipamento => {
+async function carregarEquipamentosSelect() {
+    if (!equipamentoSelect) return;
+    try {
+        const response = await fetch(`${API_BASE_URL}/equipamentos`);
+        if (!response.ok) throw new Error("Erro ao carregar equipamentos");
 
-    const option = document.createElement("option");
+        const equipamentos = await response.json();
+        equipamentoSelect.innerHTML = '<option value="">Todos os Equipamentos</option>';
 
-    option.value = equipamento.id;
-    option.textContent = `${equipamento.nome} (${equipamento.patrimonio})`;
-
-    equipamentoSelect.appendChild(option);
-});
-
-const ordens = JSON.parse(localStorage.getItem("ordens")) || [];
-
-const exemploshistory = [
-    {
-        id: 1,
-        equipamento: "Torno CNC (PAT-00123)",
-        tecnico: "Carlos Eduardo",
-        descricao: "Substituição de correia dentada e alinhamento de guias",
-        prioridade: "alta",
-        data: "20/09/2026",
-        status: "concluida"
-    },
-    {
-        id: 2,
-        equipamento: "Compressor de Ar (PAT-00456)",
-        tecnico: "Mariana Silva",
-        descricao: "Troca preventiva de óleo lubrificante e limpeza geral",
-        prioridade: "baixa",
-        data: "15/07/2026",
-        status: "concluida"
-    },
-    {
-        id: 3,
-        equipamento: "Fresadora Universal (PAT-00789)",
-        tecnico: "Roberto Lima",
-        descricao: "Reparo de cabo elétrico rompido no painel de comando",
-        prioridade: "media",
-        data: "03/05/2026",
-        status: "concluida"
+        equipamentos.forEach(equipamento => {
+            const option = document.createElement("option");
+            option.value = equipamento.id;
+            option.textContent = `${equipamento.nome} (${equipamento.patrimonio})`;
+            equipamentoSelect.appendChild(option);
+        });
+    } catch (error) {
+        console.error("Erro ao carregar lista de equipamentos:", error);
     }
-];
+}
 
-let history = ordens.filter(ordem =>
-    ordem.status === "concluida"
-);
+async function carregarHistorico(equipamentoId = "") {
+    try {
+        let url = `${API_BASE_URL}/ordens`;
 
-if (history.length === 0) {
-    history = exemploshistory;
+        if (equipamentoId) {
+            url = `${API_BASE_URL}/ordens/historico/${equipamentoId}`;
+        }
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Erro ao carregar histórico");
+
+        const dados = await response.json();
+
+        if (!equipamentoId) {
+            historicosCompletos = dados.filter(os => os.status === "CONCLUIDA");
+        } else {
+            historicosCompletos = dados.map(item => ({
+                data: item.data,
+                descricao: item.observacoes || (item.ordemServico ? item.ordemServico.descricao : '-'),
+                tecnico: item.ordemServico && item.ordemServico.tecnico ? item.ordemServico.tecnico.nome : 'Técnico responsável',
+                prioridade: item.ordemServico ? item.ordemServico.prioridade : 'MEDIA',
+                equipamentoNome: item.equipamento ? item.equipamento.nome : ''
+            }));
+        }
+
+        historyTableRender(historicosCompletos);
+    } catch (error) {
+        console.error("Erro ao buscar histórico:", error);
+    }
 }
 
 function historyTableRender(lista) {
+    if (!historicoManutencoes) return;
+    historicoManutencoes.innerHTML = "";
 
-    historyManutencoes.innerHTML = "";
+    if (lista.length === 0) {
+        historicoManutencoes.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center text-muted">Nenhum histórico de manutenção encontrado.</td>
+            </tr>
+        `;
+        return;
+    }
 
     lista.forEach(ordem => {
-
         const row = document.createElement("tr");
 
-        let prioridadeTexto = "";
-        let prioridadeClasse = "";
+        let prioridadeTexto = "Média";
+        let prioridadeClasse = "bg-warning text-dark";
 
-        if (ordem.prioridade === "alta") {
+        const prioUpper = (ordem.prioridade || '').toUpperCase();
+        if (prioUpper === "ALTA") {
             prioridadeTexto = "Alta";
             prioridadeClasse = "bg-danger";
-
-        } else if (ordem.prioridade === "media") {
-            prioridadeTexto = "Média";
-            prioridadeClasse = "bg-warning text-dark";
-
-        } else {
+        } else if (prioUpper === "BAIXA") {
             prioridadeTexto = "Baixa";
             prioridadeClasse = "bg-info text-dark";
         }
 
+        const dataFormatada = ordem.data || ordem.dataAbertura 
+            ? new Date(ordem.data || ordem.dataAbertura).toLocaleDateString('pt-BR') 
+            : '-';
+
+        const nomeTecnico = ordem.tecnico 
+            ? (typeof ordem.tecnico === 'object' ? ordem.tecnico.nome : ordem.tecnico) 
+            : 'Técnico Responsável';
 
         row.innerHTML = `
-            <td>${ordem.data}</td>
-
-            <td>${ordem.descricao}</td>
-
-            <td>${ordem.tecnico}</td>
-
+            <td>${dataFormatada}</td>
+            <td>${ordem.descricao || ordem.observacoes}</td>
+            <td>${nomeTecnico}</td>
             <td>
                 <span class="badge ${prioridadeClasse}">
                     ${prioridadeTexto}
                 </span>
             </td>
-
             <td>
                 <span class="badge bg-success">
                     Concluída
@@ -105,44 +114,29 @@ function historyTableRender(lista) {
     });
 }
 
-historyTableRender(history);
+if (equipamentoSelect) {
+    equipamentoSelect.addEventListener("change", function() {
+        const equipamentoId = equipamentoSelect.value;
+        carregarHistorico(equipamentoId);
+    });
+}
 
-equipamentoSelect.addEventListener("change", function() {
+if (searchForm) {
+    searchForm.addEventListener("submit", function(event) {
+        event.preventDefault();
+        const termo = searchInput.value.toLowerCase();
 
-    const equipamentoId = equipamentoSelect.value;
+        const resultado = historicosCompletos.filter(item => {
+            const desc = (item.descricao || item.observacoes || '').toLowerCase();
+            const tec = (typeof item.tecnico === 'object' ? item.tecnico.nome : item.tecnico || '').toLowerCase();
+            const eq = (item.equipamento ? item.equipamento.nome : item.equipamentoNome || '').toLowerCase();
 
-    if (equipamentoId === "") {
-        historyTableRender(history);
-        return;
-    }
+            return desc.includes(termo) || tec.includes(termo) || eq.includes(termo);
+        });
 
-    const equipamento = equipamentos.find(
-        equipamento => equipamento.id == equipamentoId
-    );
+        historyTableRender(resultado);
+    });
+}
 
-    if (!equipamento) {
-        historyTableRender([]);
-        return;
-    }
-
-    const resultado = history.filter(ordem =>
-        ordem.equipamento.includes(equipamento.nome)
-    );
-
-    historyTableRender(resultado);
-});
-
-searchForm.addEventListener("submit", function(event) {
-
-    event.preventDefault();
-
-    const termo = searchInput.value.toLowerCase();
-
-    const resultado = history.filter(ordem =>
-        ordem.equipamento.toLowerCase().includes(termo) ||
-        ordem.tecnico.toLowerCase().includes(termo) ||
-        ordem.descricao.toLowerCase().includes(termo)
-    );
-
-    historyTableRender(resultado);
-});
+carregarEquipamentosSelect();
+carregarHistorico();

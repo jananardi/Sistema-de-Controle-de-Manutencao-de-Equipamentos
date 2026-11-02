@@ -1,62 +1,38 @@
-let locations = JSON.parse(localStorage.getItem("locations"));
-
-if (!locations || locations.length === 0) {
-    locations = [
-        {
-            id: 1,
-            logradouro: "Av. Paulista",
-            numero: "1578",
-            bairro: "Bela Vista",
-            cidade: "São Paulo",
-            estado: "SP"
-        },
-        {
-            id: 2,
-            logradouro: "Rua das Indústrias",
-            numero: "500",
-            bairro: "Distrito Industrial",
-            cidade: "Chapecó",
-            estado: "SC"
-        }
-    ];
-
-    localStorage.setItem("locations", JSON.stringify(locations));
-}
+const API_URL = "http://localhost:3000/api/locais";
 
 const formLocations = document.getElementById("formLocations");
 const listaLocations = document.getElementById("listaLocations");
-
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("searchInput");
 
+let locations = [];
 
-function salvarLocations() {
-    localStorage.setItem("locations", JSON.stringify(locations));
+async function carregarLocais() {
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error("Erro ao carregar locais");
+        locations = await response.json();
+        locationsTableRender(locations);
+    } catch (error) {
+        console.error("Erro no GET de locais:", error);
+    }
 }
 
 function locationsTableRender(lista) {
-
     listaLocations.innerHTML = "";
 
     lista.forEach(location => {
-
         const row = document.createElement("tr");
 
         row.innerHTML = `
-            <td>${location.logradouro}</td>
-            <td>${location.numero}</td>
-            <td>${location.bairro}</td>
-            <td>${location.cidade}</td>
-            <td>${location.estado}</td>
-
+            <td>${location.nome || '-'}</td>
+            <td>${location.cep || '-'}</td>
+            <td>${location.logradouro || '-'}</td>
+            <td>${location.bairro || '-'}</td>
+            <td>${location.cidade || '-'}</td>
+            <td>${location.uf || '-'}</td>
             <td>
-                <button class="btn btn-sm btn-outline-primary">
-                    Editar
-                </button>
-
-                <button
-                    class="btn btn-sm btn-outline-danger"
-                    onclick="locationExcluir(${location.id})">
+                <button class="btn btn-sm btn-outline-danger" onclick="locationExcluir('${location.id}')">
                     Excluir
                 </button>
             </td>
@@ -66,64 +42,90 @@ function locationsTableRender(lista) {
     });
 }
 
-locationsTableRender(locations);
-
-
-formLocations.addEventListener("submit", function(event) {
-
+formLocations.addEventListener("submit", async function(event) {
     event.preventDefault();
 
     const novoLocation = {
-        id: Date.now(),
+        nome: document.getElementById("nome") ? document.getElementById("nome").value : "Local Principal",
         cep: document.getElementById("cep").value,
         logradouro: document.getElementById("logradouro").value,
-        numero: document.getElementById("numero").value,
-        complemento: document.getElementById("complemento").value,
         bairro: document.getElementById("bairro").value,
         cidade: document.getElementById("cidade").value,
-        estado: document.getElementById("estado").value
+        uf: document.getElementById("uf") ? document.getElementById("uf").value : document.getElementById("estado").value
     };
 
-    if (novoLocation.logradouro.trim() === "") {
-        alert("Informe o logradouro.");
+    if (!novoLocation.logradouro.trim() || !novoLocation.cep.trim()) {
+        alert("Preencha o CEP e o Logradouro.");
         return;
     }
 
-    locations.push(novoLocation);
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(novoLocation)
+        });
 
-    salvarLocations();
+        if (!response.ok) throw new Error("Erro ao salvar o local");
 
-    locationsTableRender(locations);
-
-    formLocations.reset();
+        await carregarLocais();
+        formLocations.reset();
+    } catch (error) {
+        console.error("Erro no POST de local:", error);
+        alert("Erro ao cadastrar local no servidor.");
+    }
 });
 
 searchForm.addEventListener("submit", function(event) {
-
     event.preventDefault();
-
     const termo = searchInput.value.toLowerCase();
 
     const resultado = locations.filter(location =>
-        location.logradouro.toLowerCase().includes(termo)
+        (location.logradouro && location.logradouro.toLowerCase().includes(termo)) ||
+        (location.nome && location.nome.toLowerCase().includes(termo)) ||
+        (location.cidade && location.cidade.toLowerCase().includes(termo))
     );
 
     locationsTableRender(resultado);
 });
 
-function locationExcluir(id) {
+async function locationExcluir(id) {
+    if (!confirm("Deseja realmente excluir este local?")) return;
 
-    const index = locations.findIndex(
-        location => location.id === id
-    );
+    try {
+        const response = await fetch(`${API_URL}/${id}`, {
+            method: "DELETE"
+        });
 
-    if (index === -1) {
-        return;
+        if (!response.ok) throw new Error("Erro ao excluir local");
+
+        await carregarLocais();
+    } catch (error) {
+        console.error("Erro no DELETE de local:", error);
+        alert("Não foi possível excluir o local.");
     }
-
-    locations.splice(index, 1);
-
-    salvarLocations();
-
-    locationsTableRender(locations);
 }
+
+document.getElementById('cep').addEventListener('blur', async (e) => {
+    const cep = e.target.value.replace(/\D/g, '');
+    if (cep.length === 8) {
+        try {
+            const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+            const data = await res.json();
+            if (!data.erro) {
+                document.getElementById('logradouro').value = data.logradouro;
+                document.getElementById('bairro').value = data.bairro;
+                document.getElementById('cidade').value = data.localidade;
+                
+                const ufInput = document.getElementById('uf') || document.getElementById('estado');
+                if (ufInput) ufInput.value = data.uf;
+            }
+        } catch (error) {
+            console.error("Erro ao buscar CEP no ViaCEP:", error);
+        }
+    }
+});
+
+carregarLocais();
