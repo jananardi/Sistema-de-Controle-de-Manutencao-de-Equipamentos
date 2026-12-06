@@ -1,67 +1,23 @@
-const prisma = require('../models/prisma');
-const storageService = require('../services/storage.service');
+// ============================================================
+// controllers/equipment.controller.js - Controller de Equipamentos
+// req.file = foto enviada (multer) | req.body = demais campos do formulário
+// ============================================================
+const service = require('../services/equipment.service');
 
-exports.getAll = async (req, res) => {
-  try {
-    const { busca } = req.query;
+// GET /api/equipamentos?busca=texto -> lista ou pesquisa por nome/patrimônio
+exports.getAll = async (req, res) => res.json(await service.list({ busca: req.query.busca }));
 
-    const onde = busca ? {
-      OR: [
-        { nome: { contains: busca, mode: 'insensitive' } },
-        { patrimonio: { contains: busca, mode: 'insensitive' } }
-      ]
-    } : {};
+// GET /api/equipamentos/:id
+exports.getById = async (req, res) => res.json(await service.findById(req.params.id));
 
-    const equipamentos = await prisma.equipamento.findMany({
-      where: onde,
-      include: {
-        categoria: true,
-        local: true
-      }
-    });
+// POST /api/equipamentos
+exports.create = async (req, res) => res.status(201).json(await service.create(req.body, req.file));
 
-    res.json(equipamentos);
-  } catch (error) {
-    console.error('Erro ao buscar equipamentos:', error);
-    res.status(500).json({ error: 'Erro ao buscar equipamentos' });
-  }
-};
+// PUT /api/equipamentos/:id
+exports.update = async (req, res) => res.json(await service.update(req.params.id, req.body, req.file));
 
-exports.create = async (req, res) => {
-  try {
-    const { nome, patrimonio, dataAquisicao, status, categoriaId, localId } = req.body;
-    let fotoUrl = null;
-
-    if (req.file) {
-      fotoUrl = await storageService.uploadImage(req.file);
-    }
-
-    const novoEquipamento = await prisma.equipamento.create({
-      data: {
-        nome,
-        patrimonio,
-        dataAquisicao: new Date(dataAquisicao),
-        status: status || 'ATIVO',
-        fotoUrl,
-        categoriaId,
-        localId
-      }
-    });
-
-    res.status(201).json(novoEquipamento);
-  } catch (error) {
-    console.error('Erro ao cadastrar equipamento:', error);
-    res.status(500).json({ error: 'Erro ao cadastrar equipamento' });
-  }
-};
-
+// DELETE /api/equipamentos/:id
 exports.delete = async (req, res) => {
-  try {
-    const { id } = req.params;
-    await prisma.equipamento.delete({ where: { id } });
-    res.json({ message: 'Equipamento excluído com sucesso' });
-  } catch (error) {
-    console.error('Erro ao excluir equipamento:', error);
-    res.status(500).json({ error: 'Erro ao excluir equipamento' });
-  }
+  await service.remove(req.params.id);
+  res.json({ message: 'Equipamento excluído com sucesso' });
 };

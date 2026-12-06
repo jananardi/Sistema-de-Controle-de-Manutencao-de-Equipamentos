@@ -1,24 +1,29 @@
+// Conexão com o banco: DATABASE_URL (pooler) e DIRECT_URL (direta, para db push)
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
+// Gera o cliente usado em models/prisma.js
 generator client {
   provider = "prisma-client-js"
 }
 
+// Perfis de acesso do sistema
 enum Role {
   ADMIN
   TECNICO
 }
 
+// Situação do equipamento
 enum StatusEquipamento {
   ATIVO
   EM_MANUTENCAO
   INATIVO
 }
 
+// Etapas de uma ordem de serviço
 enum StatusOS {
   ABERTA
   EM_ANDAMENTO
@@ -26,90 +31,107 @@ enum StatusOS {
   CANCELADA
 }
 
+// Prioridade da ordem de serviço
 enum PrioridadeOS {
   BAIXA
   MEDIA
   ALTA
 }
 
-model Usuario {
-  id        String   @id @default(uuid())
-  firebaseId String  @unique
-  nome      String
-  email     String   @unique
-  cargo     Role     @default(TECNICO)
-  createdAt DateTime @default(now())
+// Tipo de manutenção (preventiva conta no Dashboard)
+enum TipoOS {
+  PREVENTIVA
+  CORRETIVA
 }
 
+// Usuário que faz login (vinculado ao Firebase pelo firebaseId)
+model Usuario {
+  id         String   @id @default(uuid())
+  firebaseId String   @unique
+  nome       String
+  email      String   @unique
+  cargo      Role     @default(TECNICO)
+  createdAt  DateTime @default(now())
+}
+
+// Categoria do equipamento (ex.: Informática, Elétrico)
 model Categoria {
   id           String        @id @default(uuid())
   nome         String
   equipamentos Equipamento[]
 }
 
+// Local onde o equipamento fica (endereço preenchido pelo ViaCEP)
 model Local {
   id           String        @id @default(uuid())
   nome         String
   cep          String
   logradouro   String
+  numero       String?
+  complemento  String?
   bairro       String
   cidade       String
   uf           String
   equipamentos Equipamento[]
 }
 
+// Técnico responsável pelas ordens de serviço
 model Tecnico {
-  id           String   @id @default(uuid())
-  nome         String
-  telefone     String
-  email        String   @unique
-  especialidade String
-  ordens       OrdemServico[]
-}
-
-model Equipamento {
-  id            String             @id @default(uuid())
+  id            String         @id @default(uuid())
   nome          String
-  patrimonio    String             @unique
-  dataAquisicao DateTime
-  status        StatusEquipamento  @default(ATIVO)
-  fotoUrl       String?
-  
-  categoriaId   String
-  categoria     Categoria          @relation(fields: [categoriaId], references: [id])
-  
-  localId       String
-  local         Local              @relation(fields: [localId], references: [id])
-  
+  telefone      String
+  email         String         @unique
+  especialidade String
   ordens        OrdemServico[]
-  historicos    HistoricoManutencao[]
 }
 
+// Equipamento (fotoUrl = link da foto no Supabase Storage)
+model Equipamento {
+  id            String            @id @default(uuid())
+  nome          String
+  patrimonio    String            @unique
+  dataAquisicao DateTime
+  status        StatusEquipamento @default(ATIVO)
+  fotoUrl       String?
+
+  categoriaId String
+  categoria   Categoria @relation(fields: [categoriaId], references: [id])
+
+  localId String
+  local   Local  @relation(fields: [localId], references: [id])
+
+  ordens     OrdemServico[]
+  historicos HistoricoManutencao[]
+}
+
+// Ordem de serviço de manutenção
 model OrdemServico {
-  id            String               @id @default(uuid())
+  id            String       @id @default(uuid())
   descricao     String
-  prioridade    PrioridadeOS         @default(MEDIA)
-  status        StatusOS             @default(ABERTA)
-  dataAbertura  DateTime             @default(now())
+  prioridade    PrioridadeOS @default(MEDIA)
+  status        StatusOS     @default(ABERTA)
+  tipo          TipoOS       @default(CORRETIVA)
+  dataAbertura  DateTime     @default(now())
   dataConclusao DateTime?
-  
+
   equipamentoId String
-  equipamento   Equipamento          @relation(fields: [equipamentoId], references: [id])
-  
-  tecnicoId     String
-  tecnico       Tecnico              @relation(fields: [tecnicoId], references: [id])
-  
-  historicos    HistoricoManutencao[]
+  equipamento   Equipamento @relation(fields: [equipamentoId], references: [id])
+
+  tecnicoId String
+  tecnico   Tecnico @relation(fields: [tecnicoId], references: [id])
+
+  historicos HistoricoManutencao[]
 }
 
+// Histórico: um registro é criado sempre que uma ordem é concluída
 model HistoricoManutencao {
-  id             String       @id @default(uuid())
-  data           DateTime     @default(now())
-  observacoes    String
-  
-  equipamentoId  String
-  equipamento    Equipamento  @relation(fields: [equipamentoId], references: [id])
-  
+  id          String   @id @default(uuid())
+  data        DateTime @default(now())
+  observacoes String
+
+  equipamentoId String
+  equipamento   Equipamento @relation(fields: [equipamentoId], references: [id])
+
   ordemServicoId String?
   ordemServico   OrdemServico? @relation(fields: [ordemServicoId], references: [id])
 }

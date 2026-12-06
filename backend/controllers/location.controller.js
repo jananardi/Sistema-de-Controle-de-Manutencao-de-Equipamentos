@@ -1,41 +1,19 @@
-const prisma = require('../models/prisma');
+// ============================================================
+// controllers/location.controller.js - Controller de Locais
+// ============================================================
+const service = require('../services/location.service');
 
-exports.getAll = async (req, res) => {
-  try {
-    const locais = await prisma.local.findMany();
-    res.json(locais);
-  } catch (error) {
-    console.error('Erro ao listar locais:', error);
-    res.status(500).json({ error: 'Erro ao buscar locais' });
-  }
-};
+// GET /api/locais
+exports.getAll = async (req, res) => res.json(await service.list());
 
-exports.create = async (req, res) => {
-  try {
-    const { nome, cep, logradouro, bairro, cidade, uf } = req.body;
-    
-    if (!nome || !cep) {
-      return res.status(400).json({ error: 'Nome e CEP são obrigatórios' });
-    }
+// POST /api/locais
+exports.create = async (req, res) => res.status(201).json(await service.create(req.body));
 
-    const novoLocal = await prisma.local.create({
-      data: { nome, cep, logradouro, bairro, cidade, uf }
-    });
+// PUT /api/locais/:id
+exports.update = async (req, res) => res.json(await service.update(req.params.id, req.body));
 
-    res.status(201).json(novoLocal);
-  } catch (error) {
-    console.error('Erro ao cadastrar local:', error);
-    res.status(500).json({ error: 'Erro ao cadastrar local' });
-  }
-};
-
+// DELETE /api/locais/:id
 exports.delete = async (req, res) => {
-  try {
-    const { id } = req.params;
-    await prisma.local.delete({ where: { id } });
-    res.json({ message: 'Local removido com sucesso' });
-  } catch (error) {
-    console.error('Erro ao excluir local:', error);
-    res.status(500).json({ error: 'Erro ao excluir local' });
-  }
+  await service.remove(req.params.id);
+  res.json({ message: 'Local removido com sucesso' });
 };

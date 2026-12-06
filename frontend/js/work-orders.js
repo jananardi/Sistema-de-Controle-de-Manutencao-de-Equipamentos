@@ -1,229 +1,171 @@
-const API_BASE_URL = "http://localhost:3000/api";
+(() => {
+    const form = document.getElementById("formOrder");
+    const tabela = document.getElementById("listaOrders");
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const filtroStatus = document.getElementById("filtroStatus");
+    const equipamentoSelect = document.getElementById("equipamento");
+    const tecnicoSelect = document.getElementById("tecnico");
+    const btnSalvar = form.querySelector("button[type='submit']");
 
-const formOrder = document.getElementById("formOrder");
-const listaOrders = document.getElementById("listaOrders");
-const searchForm = document.getElementById("searchForm");
-const searchInput = document.getElementById("searchInput");
-const equipamentoSelect = document.getElementById("equipamento");
-const tecnicoSelect = document.getElementById("tecnico");
+    // Modal de conclusão (pede a observação do serviço realizado)
+    const modalConcluirEl = document.getElementById("modalConcluir");
+    const modalConcluir = new bootstrap.Modal(modalConcluirEl);
+    const observacaoInput = document.getElementById("observacaoConclusao");
+    const btnConfirmarConclusao = document.getElementById("btnConfirmarConclusao");
 
-let ordersList = [];
+    const COLUNAS = 8;
+    let ordens = [];
+    let ordemParaConcluir = null;
 
-async function carregarEquipamentosSelect() {
-    if (!equipamentoSelect) return;
-    try {
-        const response = await fetch(`${API_BASE_URL}/equipamentos`);
-        if (!response.ok) throw new Error("Erro ao carregar equipamentos");
-
-        const equipamentos = await response.json();
-        equipamentoSelect.innerHTML = '<option value="">Selecione o Equipamento</option>';
-
-        equipamentos.forEach(equipamento => {
-            const option = document.createElement("option");
-            option.value = equipamento.id;
-            option.textContent = `${equipamento.nome} (${equipamento.patrimonio})`;
-            equipamentoSelect.appendChild(option);
-        });
-    } catch (error) {
-        console.error("Erro ao popular select de equipamentos:", error);
+    // Selects do formulário (somente Admin)
+    async function carregarOpcoes() {
+        try {
+            const [equipamentos, tecnicos] = await Promise.all([
+                apiJson("/equipamentos", {}, "Erro ao carregar equipamentos"),
+                apiJson("/tecnicos", {}, "Erro ao carregar técnicos")
+            ]);
+            // Equipamento inativo não recebe ordem de serviço
+            const disponiveis = equipamentos.filter((e) => e.status !== "INATIVO");
+            preencherSelect(equipamentoSelect, disponiveis, "Selecione um equipamento", (e) => `${e.nome} (${e.patrimonio})`);
+            preencherSelect(tecnicoSelect, tecnicos, "Selecione um técnico", (t) => `${t.nome} - ${t.especialidade}`);
+        } catch (error) {
+            console.error("Erro ao carregar opções do formulário:", error);
+            notificar(error.message, "danger");
+        }
     }
-}
 
-async function carregarTecnicosSelect() {
-    if (!tecnicoSelect) return;
-    try {
-        const response = await fetch(`${API_BASE_URL}/tecnicos`);
-        if (!response.ok) throw new Error("Erro ao carregar técnicos");
-
-        const tecnicos = await response.json();
-        tecnicoSelect.innerHTML = '<option value="">Selecione o Técnico</option>';
-
-        tecnicos.forEach(tecnico => {
-            const option = document.createElement("option");
-            option.value = tecnico.id;
-            option.textContent = tecnico.nome;
-            tecnicoSelect.appendChild(option);
-        });
-    } catch (error) {
-        console.error("Erro ao popular select de técnicos:", error);
+    async function carregar() {
+        tabela.innerHTML = linhaMensagem(COLUNAS, "Carregando...");
+        try {
+            ordens = await apiJson("/ordens", {}, "Erro ao carregar ordens de serviço");
+            aplicarFiltros();
+        } catch (error) {
+            console.error("Erro ao carregar ordens:", error);
+            tabela.innerHTML = linhaMensagem(COLUNAS, error.message);
+        }
     }
-}
 
-async function carregarOrdens() {
-    try {
-        const response = await fetch(`${API_BASE_URL}/ordens`);
-        if (!response.ok) throw new Error("Erro ao carregar ordens de serviço");
-
-        ordersList = await response.json();
-        ordersTableRender(ordersList);
-    } catch (error) {
-        console.error("Erro no GET de ordens de serviço:", error);
+    // Botões disponíveis conforme o status atual da ordem
+    function botoesAcao(ordem) {
+        if (ordem.status === "CONCLUIDA" || ordem.status === "CANCELADA") {
+            return `<span class="text-muted small">Finalizada em ${formatarData(ordem.dataConclusao || ordem.dataAbertura)}</span>`;
+        }
+        return `
+            ${ordem.status === "ABERTA"
+                ? `<button class="btn btn-sm btn-outline-warning" data-acao="iniciar" data-id="${ordem.id}">Iniciar</button>` : ""}
+            <button class="btn btn-sm btn-outline-success" data-acao="concluir" data-id="${ordem.id}">Concluir</button>
+            <button class="btn btn-sm btn-outline-secondary" data-acao="cancelar" data-id="${ordem.id}">Cancelar</button>`;
     }
-}
 
-function ordersTableRender(lista) {
-    if (!listaOrders) return;
-    listaOrders.innerHTML = "";
-
-    if (lista.length === 0) {
-        listaOrders.innerHTML = `
+    function renderizar(lista) {
+        if (!lista.length) {
+            tabela.innerHTML = linhaMensagem(COLUNAS, "Nenhuma ordem de serviço encontrada.");
+            return;
+        }
+        tabela.innerHTML = lista.map((o) => `
             <tr>
-                <td colspan="7" class="text-center text-muted">Nenhuma ordem de serviço cadastrada.</td>
-            </tr>
-        `;
-        return;
+                <td>${escapeHtml(o.equipamento ? `${o.equipamento.nome} (${o.equipamento.patrimonio})` : "-")}</td>
+                <td>${escapeHtml(o.tecnico ? o.tecnico.nome : "-")}</td>
+                <td class="texto-longo">${escapeHtml(o.descricao)}</td>
+                <td>${badge(TIPO_OS_UI, o.tipo)}</td>
+                <td>${badge(PRIORIDADE_UI, o.prioridade)}</td>
+                <td>${formatarData(o.dataAbertura)}</td>
+                <td>${badge(STATUS_OS_UI, o.status)}</td>
+                <td class="text-nowrap">${botoesAcao(o)}</td>
+            </tr>`).join("");
     }
 
-    lista.forEach(ordem => {
-        const row = document.createElement("tr");
+    // Aplica a pesquisa por texto e o filtro de status
+    function aplicarFiltros() {
+        const termo = searchInput.value.trim().toLowerCase();
+        const status = filtroStatus ? filtroStatus.value : "";
+        renderizar(ordens.filter((o) => {
+            const texto = [o.descricao, o.equipamento && o.equipamento.nome, o.equipamento && o.equipamento.patrimonio, o.tecnico && o.tecnico.nome]
+                .join(" ").toLowerCase();
+            return texto.includes(termo) && (!status || o.status === status);
+        }));
+    }
 
-        let prioridadeTexto = "Média";
-        let prioridadeClasse = "bg-warning text-dark";
-
-        const prioUpper = (ordem.prioridade || '').toUpperCase();
-        if (prioUpper === "ALTA") {
-            prioridadeTexto = "Alta";
-            prioridadeClasse = "bg-danger";
-        } else if (prioUpper === "BAIXA") {
-            prioridadeTexto = "Baixa";
-            prioridadeClasse = "bg-info text-dark";
+    // PATCH /ordens/:id/status
+    async function alterarStatus(id, status, observacao = "") {
+        try {
+            await apiJson(`/ordens/${id}/status`, corpoJson("PATCH", { status, observacao }), "Erro ao alterar status");
+            notificar(`Ordem ${STATUS_OS_UI[status].texto.toLowerCase()}.`);
+            await carregar();
+        } catch (error) {
+            console.error("Erro ao alterar status da OS:", error);
+            notificar(error.message, "danger");
         }
+    }
 
-        let statusTexto = "Aberta";
-        let statusClasse = "bg-secondary";
-
-        const statusUpper = (ordem.status || '').toUpperCase();
-        if (statusUpper === "EM_ANDAMENTO" || statusUpper === "ANDAMENTO") {
-            statusTexto = "Em andamento";
-            statusClasse = "bg-warning text-dark";
-        } else if (statusUpper === "CONCLUIDA") {
-            statusTexto = "Concluída";
-            statusClasse = "bg-success";
-        }
-
-        const dataFormatada = ordem.dataAbertura || ordem.data 
-            ? new Date(ordem.dataAbertura || ordem.data).toLocaleDateString('pt-BR') 
-            : '-';
-
-        const nomeEquipamento = ordem.equipamento 
-            ? `${ordem.equipamento.nome} (${ordem.equipamento.patrimonio})` 
-            : 'Não informado';
-
-        const nomeTecnico = ordem.tecnico 
-            ? ordem.tecnico.nome 
-            : 'Não atribuído';
-
-        row.innerHTML = `
-            <td>${nomeEquipamento}</td>
-            <td>${nomeTecnico}</td>
-            <td>${ordem.descricao}</td>
-            <td>
-                <span class="badge ${prioridadeClasse}">
-                    ${prioridadeTexto}
-                </span>
-            </td>
-            <td>${dataFormatada}</td>
-            <td>
-                <span class="badge ${statusClasse}">
-                    ${statusTexto}
-                </span>
-            </td>
-            <td>
-                ${ordem.status !== 'CONCLUIDA' ? `
-                    <button class="btn btn-sm btn-outline-success me-1" onclick="alterarStatusOS('${ordem.id}', 'CONCLUIDA')">
-                        Concluir
-                    </button>
-                    <button class="btn btn-sm btn-outline-warning me-1" onclick="alterarStatusOS('${ordem.id}', 'EM_ANDAMENTO')">
-                        Em Andamento
-                    </button>
-                ` : '<span class="text-muted small">Finalizada</span>'}
-            </td>
-        `;
-
-        listaOrders.appendChild(row);
-    });
-}
-
-if (formOrder) {
-    formOrder.addEventListener("submit", async function(event) {
+    // Abrir nova ordem (Admin)
+    form.addEventListener("submit", async (event) => {
         event.preventDefault();
+        const dados = {
+            equipamentoId: equipamentoSelect.value,
+            tecnicoId: tecnicoSelect.value,
+            descricao: document.getElementById("descricao").value.trim(),
+            prioridade: document.getElementById("prioridade").value,
+            tipo: document.getElementById("tipo").value
+        };
 
-        const equipamentoId = equipamentoSelect.value;
-        const tecnicoId = tecnicoSelect.value;
-        const descricao = document.getElementById("descricao").value.trim();
-        const prioridade = document.getElementById("prioridade") ? document.getElementById("prioridade").value : "MEDIA";
-
-        if (!equipamentoId || !tecnicoId || !descricao) {
-            alert("Preencha o Equipamento, Técnico e Descrição.");
+        if (!dados.equipamentoId || !dados.tecnicoId || dados.descricao.length < 5) {
+            console.warn("Formulário de OS incompleto:", dados);
+            notificar("Selecione equipamento e técnico e descreva o serviço (mínimo 5 caracteres).", "warning");
             return;
         }
 
-        const novaOrdem = {
-            equipamentoId,
-            tecnicoId,
-            descricao,
-            prioridade: prioridade.toUpperCase()
-        };
+        await comBotaoCarregando(btnSalvar, async () => {
+            try {
+                await apiJson("/ordens", corpoJson("POST", dados), "Erro ao abrir ordem de serviço");
+                notificar("Ordem de serviço aberta. O equipamento agora está em manutenção.");
+                form.reset();
+                await Promise.all([carregar(), carregarOpcoes()]);
+            } catch (error) {
+                console.error("Erro ao abrir OS:", error);
+                notificar(error.message, "danger");
+            }
+        });
+    });
 
-        try {
-            const response = await fetch(`${API_BASE_URL}/ordens`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(novaOrdem)
-            });
+    // Cliques nos botões da tabela
+    tabela.addEventListener("click", (event) => {
+        const botao = event.target.closest("button[data-acao]");
+        if (!botao) return;
+        const id = botao.dataset.id;
 
-            if (!response.ok) throw new Error("Erro ao abrir Ordem de Serviço");
+        if (botao.dataset.acao === "iniciar") alterarStatus(id, "EM_ANDAMENTO");
 
-            await carregarOrdens();
-            formOrder.reset();
-            alert("Ordem de Serviço aberta com sucesso!");
-        } catch (error) {
-            console.error("Erro no POST de ordem de serviço:", error);
-            alert("Não foi possível abrir a ordem de serviço.");
+        if (botao.dataset.acao === "cancelar" && confirm("Deseja cancelar esta ordem de serviço?")) {
+            alterarStatus(id, "CANCELADA");
+        }
+
+        if (botao.dataset.acao === "concluir") {
+            ordemParaConcluir = id;
+            observacaoInput.value = "";
+            modalConcluir.show();
         }
     });
-}
 
-async function alterarStatusOS(id, novoStatus) {
-    let observacao = "";
-    if (novoStatus === "CONCLUIDA") {
-        observacao = prompt("Informe as observações de conclusão da manutenção:") || "Manutenção concluída com sucesso.";
-    }
-
-    try {
-        const response = await fetch(`${API_BASE_URL}/ordens/${id}/status`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: novoStatus, observacao })
+    // Confirmação no modal de conclusão
+    btnConfirmarConclusao.addEventListener("click", async () => {
+        if (!ordemParaConcluir) return;
+        await comBotaoCarregando(btnConfirmarConclusao, async () => {
+            await alterarStatus(ordemParaConcluir, "CONCLUIDA", observacaoInput.value.trim());
         });
-
-        if (!response.ok) throw new Error("Erro ao atualizar status");
-
-        await carregarOrdens();
-    } catch (error) {
-        console.error("Erro ao atualizar status da OS:", error);
-        alert("Erro ao alterar o status da Ordem de Serviço.");
-    }
-}
-
-if (searchForm) {
-    searchForm.addEventListener("submit", function(event) {
-        event.preventDefault();
-
-        const termo = searchInput.value.toLowerCase();
-
-        const resultado = ordersList.filter(ordem => {
-            const eqNome = ordem.equipamento ? ordem.equipamento.nome.toLowerCase() : '';
-            const tecNome = ordem.tecnico ? ordem.tecnico.nome.toLowerCase() : '';
-            const desc = (ordem.descricao || '').toLowerCase();
-
-            return eqNome.includes(termo) || tecNome.includes(termo) || desc.includes(termo);
-        });
-
-        ordersTableRender(resultado);
+        ordemParaConcluir = null;
+        modalConcluir.hide();
     });
-}
 
-carregarEquipamentosSelect();
-carregarTecnicosSelect();
-carregarOrdens();
+    searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        aplicarFiltros();
+    });
+    if (filtroStatus) filtroStatus.addEventListener("change", aplicarFiltros);
+
+    sessao.then((usuario) => {
+        if (ehAdmin(usuario)) carregarOpcoes();
+        carregar();
+    });
+})();

@@ -1,142 +1,86 @@
-const API_BASE_URL = "http://localhost:3000/api";
+(() => {
+    const equipamentoSelect = document.getElementById("equipamento");
+    const tabela = document.getElementById("historicoManutencoes");
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
 
-const equipamentoSelect = document.getElementById("equipamento");
-const historicoManutencoes = document.getElementById("historicoManutencoes");
-const searchForm = document.getElementById("searchForm");
-const searchInput = document.getElementById("searchInput");
+    const COLUNAS = 7;
+    let historico = [];
 
-let historicosCompletos = [];
-
-async function carregarEquipamentosSelect() {
-    if (!equipamentoSelect) return;
-    try {
-        const response = await fetch(`${API_BASE_URL}/equipamentos`);
-        if (!response.ok) throw new Error("Erro ao carregar equipamentos");
-
-        const equipamentos = await response.json();
-        equipamentoSelect.innerHTML = '<option value="">Todos os Equipamentos</option>';
-
-        equipamentos.forEach(equipamento => {
-            const option = document.createElement("option");
-            option.value = equipamento.id;
-            option.textContent = `${equipamento.nome} (${equipamento.patrimonio})`;
-            equipamentoSelect.appendChild(option);
-        });
-    } catch (error) {
-        console.error("Erro ao carregar lista de equipamentos:", error);
-    }
-}
-
-async function carregarHistorico(equipamentoId = "") {
-    try {
-        let url = `${API_BASE_URL}/ordens`;
-
-        if (equipamentoId) {
-            url = `${API_BASE_URL}/ordens/historico/${equipamentoId}`;
+    // Preenche o select com todos os equipamentos
+    async function carregarEquipamentos() {
+        try {
+            const equipamentos = await apiJson("/equipamentos", {}, "Erro ao carregar equipamentos");
+            preencherSelect(equipamentoSelect, equipamentos, "Todos os equipamentos", (e) => `${e.nome} (${e.patrimonio})`);
+        } catch (error) {
+            console.error("Erro ao carregar equipamentos:", error);
+            notificar(error.message, "danger");
         }
-
-        const response = await fetch(url);
-        if (!response.ok) throw new Error("Erro ao carregar histórico");
-
-        const dados = await response.json();
-
-        if (!equipamentoId) {
-            historicosCompletos = dados.filter(os => os.status === "CONCLUIDA");
-        } else {
-            historicosCompletos = dados.map(item => ({
-                data: item.data,
-                descricao: item.observacoes || (item.ordemServico ? item.ordemServico.descricao : '-'),
-                tecnico: item.ordemServico && item.ordemServico.tecnico ? item.ordemServico.tecnico.nome : 'Técnico responsável',
-                prioridade: item.ordemServico ? item.ordemServico.prioridade : 'MEDIA',
-                equipamentoNome: item.equipamento ? item.equipamento.nome : ''
-            }));
-        }
-
-        historyTableRender(historicosCompletos);
-    } catch (error) {
-        console.error("Erro ao buscar histórico:", error);
-    }
-}
-
-function historyTableRender(lista) {
-    if (!historicoManutencoes) return;
-    historicoManutencoes.innerHTML = "";
-
-    if (lista.length === 0) {
-        historicoManutencoes.innerHTML = `
-            <tr>
-                <td colspan="5" class="text-center text-muted">Nenhum histórico de manutenção encontrado.</td>
-            </tr>
-        `;
-        return;
     }
 
-    lista.forEach(ordem => {
-        const row = document.createElement("tr");
-
-        let prioridadeTexto = "Média";
-        let prioridadeClasse = "bg-warning text-dark";
-
-        const prioUpper = (ordem.prioridade || '').toUpperCase();
-        if (prioUpper === "ALTA") {
-            prioridadeTexto = "Alta";
-            prioridadeClasse = "bg-danger";
-        } else if (prioUpper === "BAIXA") {
-            prioridadeTexto = "Baixa";
-            prioridadeClasse = "bg-info text-dark";
+    // GET /ordens/historico (todos) ou /ordens/historico/:equipamentoId
+    async function carregarHistorico(equipamentoId = "") {
+        tabela.innerHTML = linhaMensagem(COLUNAS, "Carregando...");
+        try {
+            const caminho = equipamentoId ? `/ordens/historico/${equipamentoId}` : "/ordens/historico";
+            historico = await apiJson(caminho, {}, "Erro ao carregar histórico");
+            aplicarPesquisa();
+        } catch (error) {
+            console.error("Erro ao carregar histórico:", error);
+            tabela.innerHTML = linhaMensagem(COLUNAS, error.message);
         }
+    }
 
-        const dataFormatada = ordem.data || ordem.dataAbertura 
-            ? new Date(ordem.data || ordem.dataAbertura).toLocaleDateString('pt-BR') 
-            : '-';
+    function renderizar(lista) {
+        if (!lista.length) {
+            tabela.innerHTML = linhaMensagem(COLUNAS, "Nenhuma manutenção registrada.");
+            return;
+        }
+        tabela.innerHTML = lista.map((h) => {
+            const os = h.ordemServico || {};
+            return `
+                <tr>
+                    <td>${formatarData(h.data)}</td>
+                    <td>${escapeHtml(h.equipamento ? `${h.equipamento.nome} (${h.equipamento.patrimonio})` : "-")}</td>
+                    <td class="texto-longo">${escapeHtml(os.descricao || "-")}</td>
+                    <td class="texto-longo">${escapeHtml(h.observacoes)}</td>
+                    <td>${escapeHtml(os.tecnico ? os.tecnico.nome : "-")}</td>
+                    <td>${os.tipo ? badge(TIPO_OS_UI, os.tipo) : "-"}</td>
+                    <td>${os.prioridade ? badge(PRIORIDADE_UI, os.prioridade) : "-"}</td>
+                </tr>`;
+        }).join("");
+    }
 
-        const nomeTecnico = ordem.tecnico 
-            ? (typeof ordem.tecnico === 'object' ? ordem.tecnico.nome : ordem.tecnico) 
-            : 'Técnico Responsável';
+    // Pesquisa por texto em descrição, observação, técnico e equipamento
+    function aplicarPesquisa() {
+        const termo = searchInput.value.trim().toLowerCase();
+        renderizar(historico.filter((h) => {
+            const os = h.ordemServico || {};
+            return [h.observacoes, os.descricao, os.tecnico && os.tecnico.nome, h.equipamento && h.equipamento.nome]
+                .join(" ").toLowerCase().includes(termo);
+        }));
+    }
 
-        row.innerHTML = `
-            <td>${dataFormatada}</td>
-            <td>${ordem.descricao || ordem.observacoes}</td>
-            <td>${nomeTecnico}</td>
-            <td>
-                <span class="badge ${prioridadeClasse}">
-                    ${prioridadeTexto}
-                </span>
-            </td>
-            <td>
-                <span class="badge bg-success">
-                    Concluída
-                </span>
-            </td>
-        `;
+    equipamentoSelect.addEventListener("change", () => {
+        // Mantém o filtro na URL (permite recarregar/compartilhar o link)
+        const url = new URL(window.location.href);
+        if (equipamentoSelect.value) url.searchParams.set("equipamento", equipamentoSelect.value);
+        else url.searchParams.delete("equipamento");
+        history.replaceState(null, "", url);
 
-        historicoManutencoes.appendChild(row);
+        carregarHistorico(equipamentoSelect.value);
     });
-}
 
-if (equipamentoSelect) {
-    equipamentoSelect.addEventListener("change", function() {
-        const equipamentoId = equipamentoSelect.value;
-        carregarHistorico(equipamentoId);
-    });
-}
-
-if (searchForm) {
-    searchForm.addEventListener("submit", function(event) {
+    searchForm.addEventListener("submit", (event) => {
         event.preventDefault();
-        const termo = searchInput.value.toLowerCase();
-
-        const resultado = historicosCompletos.filter(item => {
-            const desc = (item.descricao || item.observacoes || '').toLowerCase();
-            const tec = (typeof item.tecnico === 'object' ? item.tecnico.nome : item.tecnico || '').toLowerCase();
-            const eq = (item.equipamento ? item.equipamento.nome : item.equipamentoNome || '').toLowerCase();
-
-            return desc.includes(termo) || tec.includes(termo) || eq.includes(termo);
-        });
-
-        historyTableRender(resultado);
+        aplicarPesquisa();
     });
-}
 
-carregarEquipamentosSelect();
-carregarHistorico();
+    sessao.then(async () => {
+        await carregarEquipamentos();
+        // Se veio da tela de equipamentos, já seleciona o equipamento
+        const idDaUrl = new URLSearchParams(window.location.search).get("equipamento") || "";
+        if (idDaUrl) equipamentoSelect.value = idDaUrl;
+        carregarHistorico(equipamentoSelect.value);
+    });
+})();

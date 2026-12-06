@@ -1,37 +1,19 @@
-const prisma = require('../models/prisma');
+// ============================================================
+// controllers/technician.controller.js - Controller de Técnicos
+// ============================================================
+const service = require('../services/technician.service');
 
-exports.getAll = async (req, res) => {
-  try {
-    const tecnicos = await prisma.tecnico.findMany();
-    res.json(tecnicos);
-  } catch (error) {
-    console.error('Erro ao listar técnicos:', error);
-    res.status(500).json({ error: 'Erro ao buscar técnicos' });
-  }
-};
+// GET /api/tecnicos
+exports.getAll = async (req, res) => res.json(await service.list());
 
-exports.create = async (req, res) => {
-  try {
-    const { nome, telefone, email, especialidade } = req.body;
-    if (!nome || !email) return res.status(400).json({ error: 'Nome e e-mail são obrigatórios' });
+// POST /api/tecnicos
+exports.create = async (req, res) => res.status(201).json(await service.create(req.body));
 
-    const novoTecnico = await prisma.tecnico.create({
-      data: { nome, telefone, email, especialidade }
-    });
-    res.status(201).json(novoTecnico);
-  } catch (error) {
-    console.error('Erro ao criar técnico:', error);
-    res.status(500).json({ error: 'Erro ao criar técnico' });
-  }
-};
+// PUT /api/tecnicos/:id
+exports.update = async (req, res) => res.json(await service.update(req.params.id, req.body));
 
+// DELETE /api/tecnicos/:id
 exports.delete = async (req, res) => {
-  try {
-    const { id } = req.params;
-    await prisma.tecnico.delete({ where: { id } });
-    res.json({ message: 'Técnico removido com sucesso' });
-  } catch (error) {
-    console.error('Erro ao excluir técnico:', error);
-    res.status(500).json({ error: 'Erro ao excluir técnico' });
-  }
+  await service.remove(req.params.id);
+  res.json({ message: 'Técnico removido com sucesso' });
 };

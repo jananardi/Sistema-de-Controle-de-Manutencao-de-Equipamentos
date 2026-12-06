@@ -1,50 +1,21 @@
-const prisma = require('../models/prisma');
+// ============================================================
+// controllers/category.controller.js - Controller de Categorias
+// O controller só recebe a requisição, chama o service e devolve a resposta.
+// (Erros são repassados automaticamente ao error.middleware pelo Express 5)
+// ============================================================
+const service = require('../services/category.service');
 
-exports.getAll = async (req, res) => {
-  try {
-    const categorias = await prisma.categoria.findMany();
-    res.json(categorias);
-  } catch (error) {
-    console.error('Erro ao listar categorias:', error);
-    res.status(500).json({ error: 'Erro ao buscar categorias' });
-  }
-};
+// GET /api/categorias
+exports.getAll = async (req, res) => res.json(await service.list());
 
-exports.create = async (req, res) => {
-  try {
-    const { nome } = req.body;
-    if (!nome) return res.status(400).json({ error: 'Nome é obrigatório' });
+// POST /api/categorias -> 201 Created
+exports.create = async (req, res) => res.status(201).json(await service.create(req.body));
 
-    const novaCategoria = await prisma.categoria.create({ data: { nome } });
-    res.status(201).json(novaCategoria);
-  } catch (error) {
-    console.error('Erro ao criar categoria:', error);
-    res.status(500).json({ error: 'Erro ao criar categoria' });
-  }
-};
+// PUT /api/categorias/:id
+exports.update = async (req, res) => res.json(await service.update(req.params.id, req.body));
 
-exports.update = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { nome } = req.body;
-    const categoriaAtualizada = await prisma.categoria.update({
-      where: { id },
-      data: { nome }
-    });
-    res.json(categoriaAtualizada);
-  } catch (error) {
-    console.error('Erro ao atualizar categoria:', error);
-    res.status(500).json({ error: 'Erro ao atualizar categoria' });
-  }
-};
-
+// DELETE /api/categorias/:id
 exports.delete = async (req, res) => {
-  try {
-    const { id } = req.params;
-    await prisma.categoria.delete({ where: { id } });
-    res.json({ message: 'Categoria removida com sucesso' });
-  } catch (error) {
-    console.error('Erro ao excluir categoria:', error);
-    res.status(500).json({ error: 'Erro ao excluir categoria' });
-  }
+  await service.remove(req.params.id);
+  res.json({ message: 'Categoria removida com sucesso' });
 };

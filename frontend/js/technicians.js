@@ -1,126 +1,144 @@
-const API_URL = "http://localhost:3000/api/tecnicos";
+(() => {
+    const form = document.getElementById("formTechnical");
+    const tabela = document.getElementById("listaTechnicians");
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const btnSalvar = form.querySelector("button[type='submit']");
+    const btnCancelar = document.getElementById("btnCancelar");
+    const formTitulo = document.getElementById("formTitulo");
+    const telefoneInput = document.getElementById("telefone");
+    const campo = (id) => document.getElementById(id);
 
-const formTechnical = document.getElementById("formTechnical");
-const listaTechnicians = document.getElementById("listaTechnicians");
-const searchForm = document.getElementById("searchForm");
-const searchInput = document.getElementById("searchInput");
+    let tecnicos = [];
+    let editandoId = null;
 
-let technicians = [];
-
-async function carregarTecnicos() {
-    try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error("Erro ao carregar técnicos");
-        
-        technicians = await response.json();
-        techniciansTableRender(technicians);
-    } catch (error) {
-        console.error("Erro no GET de técnicos:", error);
-    }
-}
-
-function techniciansTableRender(lista) {
-    if (!listaTechnicians) return;
-    listaTechnicians.innerHTML = "";
-
-    lista.forEach(technician => {
-        const row = document.createElement("tr");
-
-        row.innerHTML = `
-            <td>${technician.nome}</td>
-            <td>${technician.telefone || '-'}</td>
-            <td>${technician.email}</td>
-            <td>
-                <span class="badge bg-secondary">
-                    ${technician.especialidade || 'Geral'}
-                </span>
-            </td>
-            <td>
-                <button 
-                    class="btn btn-sm btn-outline-danger"
-                    onclick="technicianExcluir('${technician.id}')">
-                    Excluir
-                </button>
-            </td>
-        `;
-
-        listaTechnicians.appendChild(row);
+    // Máscara de telefone: (00) 00000-0000
+    telefoneInput.addEventListener("input", () => {
+        const n = telefoneInput.value.replace(/\D/g, "").slice(0, 11);
+        let v = n;
+        if (n.length > 2) v = `(${n.slice(0, 2)}) ${n.slice(2)}`;
+        if (n.length > 7) v = `(${n.slice(0, 2)}) ${n.slice(2, n.length - 4)}-${n.slice(-4)}`;
+        telefoneInput.value = v;
     });
-}
 
-if (formTechnical) {
-    formTechnical.addEventListener("submit", async function(event) {
+    async function carregar() {
+        tabela.innerHTML = linhaMensagem(5, "Carregando...");
+        try {
+            tecnicos = await apiJson("/tecnicos", {}, "Erro ao carregar técnicos");
+            renderizar(tecnicos);
+        } catch (error) {
+            console.error("Erro ao carregar técnicos:", error);
+            tabela.innerHTML = linhaMensagem(5, error.message);
+        }
+    }
+
+    function renderizar(lista) {
+        if (!lista.length) {
+            tabela.innerHTML = linhaMensagem(5, "Nenhum técnico cadastrado.");
+            return;
+        }
+        tabela.innerHTML = lista.map((t) => `
+            <tr>
+                <td>${escapeHtml(t.nome)}</td>
+                <td>${escapeHtml(t.telefone)}</td>
+                <td>${escapeHtml(t.email)}</td>
+                <td><span class="badge bg-secondary">${escapeHtml(t.especialidade)}</span></td>
+                <td class="text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary" data-acao="editar" data-id="${t.id}">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger" data-acao="excluir" data-id="${t.id}">Excluir</button>
+                </td>
+            </tr>`).join("");
+    }
+
+    function lerFormulario() {
+        return {
+            nome: campo("nome").value.trim(),
+            telefone: telefoneInput.value.trim(),
+            email: campo("email").value.trim(),
+            especialidade: campo("especialidade").value.trim()
+        };
+    }
+
+    function limparFormulario() {
+        editandoId = null;
+        form.reset();
+        formTitulo.textContent = "Cadastrar técnico";
+        btnSalvar.textContent = "Cadastrar";
+        btnCancelar.classList.add("d-none");
+    }
+
+    function iniciarEdicao(id) {
+        const tecnico = tecnicos.find((t) => t.id === id);
+        if (!tecnico) return;
+        editandoId = id;
+        campo("nome").value = tecnico.nome;
+        telefoneInput.value = tecnico.telefone;
+        campo("email").value = tecnico.email;
+        campo("especialidade").value = tecnico.especialidade;
+        formTitulo.textContent = "Editar técnico";
+        btnSalvar.textContent = "Salvar alterações";
+        btnCancelar.classList.remove("d-none");
+        form.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function excluir(id) {
+        if (!confirm("Deseja realmente excluir este técnico?")) return;
+        try {
+            await apiJson(`/tecnicos/${id}`, { method: "DELETE" }, "Erro ao excluir técnico");
+            notificar("Técnico excluído.");
+            if (editandoId === id) limparFormulario();
+            await carregar();
+        } catch (error) {
+            console.error("Erro ao excluir técnico:", error);
+            notificar(error.message, "danger");
+        }
+    }
+
+    form.addEventListener("submit", async (event) => {
         event.preventDefault();
+        const dados = lerFormulario();
 
-        const nome = document.getElementById("nome").value.trim();
-        const telefone = document.getElementById("telefone").value.trim();
-        const email = document.getElementById("email").value.trim();
-        const especialidade = document.getElementById("especialidade").value.trim();
-
-        if (nome === "" || email === "") {
-            alert("Informe o nome e o e-mail do técnico.");
+        // Todos os campos são obrigatórios
+        if (!dados.nome || !dados.telefone || !dados.email || !dados.especialidade) {
+            console.warn("Formulário de técnico incompleto");
+            notificar("Preencha nome, telefone, e-mail e especialidade.", "warning");
             return;
         }
 
-        const novoTecnico = {
-            nome: nome,
-            telefone: telefone,
-            email: email,
-            especialidade: especialidade || "Geral"
-        };
-
-        try {
-            const response = await fetch(API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(novoTecnico)
-            });
-
-            if (!response.ok) throw new Error("Erro ao salvar técnico");
-
-            await carregarTecnicos();
-            formTechnical.reset();
-            alert("Técnico cadastrado com sucesso!");
-        } catch (error) {
-            console.error("Erro no POST de técnico:", error);
-            alert("Erro ao cadastrar técnico no servidor.");
-        }
-    });
-}
-
-if (searchForm) {
-    searchForm.addEventListener("submit", function(event) {
-        event.preventDefault();
-
-        const termo = searchInput.value.toLowerCase();
-
-        const resultado = technicians.filter(technician =>
-            technician.nome.toLowerCase().includes(termo) ||
-            technician.email.toLowerCase().includes(termo) ||
-            technician.especialidade.toLowerCase().includes(termo)
-        );
-
-        techniciansTableRender(resultado);
-    });
-}
-
-async function technicianExcluir(id) {
-    if (!confirm("Deseja realmente excluir este técnico?")) return;
-
-    try {
-        const response = await fetch(`${API_URL}/${id}`, {
-            method: "DELETE"
+        await comBotaoCarregando(btnSalvar, async () => {
+            try {
+                if (editandoId) {
+                    await apiJson(`/tecnicos/${editandoId}`, corpoJson("PUT", dados), "Erro ao salvar técnico");
+                    notificar("Técnico atualizado.");
+                } else {
+                    await apiJson("/tecnicos", corpoJson("POST", dados), "Erro ao salvar técnico");
+                    notificar("Técnico cadastrado.");
+                }
+                limparFormulario();
+                await carregar();
+            } catch (error) {
+                console.error("Erro ao salvar técnico:", error);
+                notificar(error.message, "danger");
+            }
         });
+    });
 
-        if (!response.ok) throw new Error("Erro ao excluir técnico");
+    btnCancelar.addEventListener("click", limparFormulario);
 
-        await carregarTecnicos();
-    } catch (error) {
-        console.error("Erro no DELETE de técnico:", error);
-        alert("Não foi possível excluir o técnico.");
-    }
-}
+    tabela.addEventListener("click", (event) => {
+        const botao = event.target.closest("button[data-acao]");
+        if (!botao) return;
+        if (botao.dataset.acao === "editar") iniciarEdicao(botao.dataset.id);
+        if (botao.dataset.acao === "excluir") excluir(botao.dataset.id);
+    });
 
-carregarTecnicos();
+    searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const termo = searchInput.value.trim().toLowerCase();
+        renderizar(tecnicos.filter((t) =>
+            [t.nome, t.email, t.especialidade].some((v) => (v || "").toLowerCase().includes(termo))
+        ));
+    });
+
+    sessao.then(carregar);
+})();

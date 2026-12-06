@@ -1,137 +1,126 @@
-const API_URL = "http://localhost:3000/api/categorias";
+// js/categories.js - Cadastro de Categorias (cadastrar, editar, excluir, listar)
+// Página exclusiva do Administrador.
+(() => {
+    const form = document.getElementById("formCategories");
+    const nomeInput = document.getElementById("nome");
+    const tabela = document.getElementById("listaCategories");
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const btnSalvar = form.querySelector("button[type='submit']");
+    const btnCancelar = document.getElementById("btnCancelar");
+    const formTitulo = document.getElementById("formTitulo");
 
-const formCategories = document.getElementById("formCategories");
-const listaCategories = document.getElementById("listaCategories");
-const searchForm = document.getElementById("searchForm");
-const searchInput = document.getElementById("searchInput");
+    let categorias = [];   // lista completa carregada da API
+    let editandoId = null; // id da categoria em edição (null = cadastrando nova)
 
-let categories = [];
-let categoryEditingId = null;
-
-async function carregarCategorias() {
-    try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error("Erro ao carregar categorias");
-        
-        categories = await response.json();
-        categoriesTableRender(categories);
-    } catch (error) {
-        console.error("Erro no GET de categorias:", error);
+    // Busca as categorias na API
+    async function carregar() {
+        tabela.innerHTML = linhaMensagem(2, "Carregando...");
+        try {
+            categorias = await apiJson("/categorias", {}, "Erro ao carregar categorias");
+            renderizar(categorias);
+        } catch (error) {
+            console.error("Erro ao carregar categorias:", error);
+            tabela.innerHTML = linhaMensagem(2, error.message);
+        }
     }
-}
 
-function categoriesTableRender(lista) {
-    if (!listaCategories) return;
-    listaCategories.innerHTML = "";
+    // Monta a tabela. Os botões usam data-acao/data-id (tratados por um único listener)
+    function renderizar(lista) {
+        if (!lista.length) {
+            tabela.innerHTML = linhaMensagem(2, "Nenhuma categoria cadastrada.");
+            return;
+        }
+        tabela.innerHTML = lista.map((c) => `
+            <tr>
+                <td>${escapeHtml(c.nome)}</td>
+                <td class="text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary" data-acao="editar" data-id="${c.id}">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger" data-acao="excluir" data-id="${c.id}">Excluir</button>
+                </td>
+            </tr>`).join("");
+    }
 
-    lista.forEach(category => {
-        const row = document.createElement("tr");
+    // Volta o formulário para o modo "cadastrar"
+    function limparFormulario() {
+        editandoId = null;
+        form.reset();
+        formTitulo.textContent = "Cadastrar categoria";
+        btnSalvar.textContent = "Cadastrar";
+        btnCancelar.classList.add("d-none");
+    }
 
-        row.innerHTML = `
-            <td>${category.nome}</td>
-            <td>
-                <button 
-                    class="btn btn-sm btn-outline-primary"
-                    onclick="categoryEditar('${category.id}', '${category.nome}')">
-                    Editar
-                </button>
+    // Coloca os dados da categoria no formulário para edição
+    function iniciarEdicao(id) {
+        const categoria = categorias.find((c) => c.id === id);
+        if (!categoria) return;
+        editandoId = id;
+        nomeInput.value = categoria.nome;
+        formTitulo.textContent = "Editar categoria";
+        btnSalvar.textContent = "Salvar alterações";
+        btnCancelar.classList.remove("d-none");
+        nomeInput.focus();
+    }
 
-                <button 
-                    class="btn btn-sm btn-outline-danger"
-                    onclick="categoryExcluir('${category.id}')">
-                    Excluir
-                </button>
-            </td>
-        `;
+    async function excluir(id) {
+        if (!confirm("Deseja realmente excluir esta categoria?")) return;
+        try {
+            await apiJson(`/categorias/${id}`, { method: "DELETE" }, "Erro ao excluir categoria");
+            notificar("Categoria excluída.");
+            if (editandoId === id) limparFormulario();
+            await carregar();
+        } catch (error) {
+            console.error("Erro ao excluir categoria:", error);
+            notificar(error.message, "danger");
+        }
+    }
 
-        listaCategories.appendChild(row);
-    });
-}
-
-if (formCategories) {
-    formCategories.addEventListener("submit", async function(event) {
+    // Salvar: POST (nova) ou PUT (edição)
+    form.addEventListener("submit", async (event) => {
         event.preventDefault();
+        const nome = nomeInput.value.trim();
 
-        const nomeInput = document.getElementById("nome");
-        const nome = nomeInput ? nomeInput.value.trim() : "";
-
-        if (nome === "") {
-            alert("Informe o nome da categoria.");
+        // Validação no front (o backend valida de novo)
+        if (!nome) {
+            console.warn("Nome da categoria não informado");
+            notificar("Informe o nome da categoria.", "warning");
             return;
         }
 
-        try {
-            let response;
-            
-            if (categoryEditingId) {
-                response = await fetch(`${API_URL}/${categoryEditingId}`, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ nome })
-                });
-            } else {
-                response = await fetch(API_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ nome })
-                });
+        await comBotaoCarregando(btnSalvar, async () => {
+            try {
+                if (editandoId) {
+                    await apiJson(`/categorias/${editandoId}`, corpoJson("PUT", { nome }), "Erro ao salvar categoria");
+                    notificar("Categoria atualizada.");
+                } else {
+                    await apiJson("/categorias", corpoJson("POST", { nome }), "Erro ao salvar categoria");
+                    notificar("Categoria cadastrada.");
+                }
+                limparFormulario();
+                await carregar();
+            } catch (error) {
+                console.error("Erro ao salvar categoria:", error);
+                notificar(error.message, "danger");
             }
-
-            if (!response.ok) throw new Error("Erro ao salvar categoria");
-
-            categoryEditingId = null;
-            formCategories.reset();
-            
-            const btnSubmit = formCategories.querySelector("button[type='submit']");
-            if (btnSubmit) btnSubmit.textContent = "Cadastrar";
-
-            await carregarCategorias();
-        } catch (error) {
-            console.error("Erro ao salvar categoria:", error);
-            alert("Não foi possível salvar a categoria.");
-        }
-    });
-}
-
-function categoryEditar(id, nomeAtual) {
-    const nomeInput = document.getElementById("nome");
-    if (nomeInput) {
-        nomeInput.value = nomeAtual;
-        categoryEditingId = id;
-
-        const btnSubmit = formCategories.querySelector("button[type='submit']");
-        if (btnSubmit) btnSubmit.textContent = "Atualizar";
-    }
-}
-
-if (searchForm) {
-    searchForm.addEventListener("submit", function(event) {
-        event.preventDefault();
-        const termo = searchInput.value.toLowerCase();
-
-        const resultado = categories.filter(category =>
-            category.nome.toLowerCase().includes(termo)
-        );
-
-        categoriesTableRender(resultado);
-    });
-}
-
-async function categoryExcluir(id) {
-    if (!confirm("Deseja realmente excluir esta categoria?")) return;
-
-    try {
-        const response = await fetch(`${API_URL}/${id}`, {
-            method: "DELETE"
         });
+    });
 
-        if (!response.ok) throw new Error("Erro ao excluir categoria");
+    btnCancelar.addEventListener("click", limparFormulario);
 
-        await carregarCategorias();
-    } catch (error) {
-        console.error("Erro ao excluir categoria:", error);
-        alert("Não foi possível excluir a categoria.");
-    }
-}
+    // Cliques nos botões Editar/Excluir da tabela
+    tabela.addEventListener("click", (event) => {
+        const botao = event.target.closest("button[data-acao]");
+        if (!botao) return;
+        if (botao.dataset.acao === "editar") iniciarEdicao(botao.dataset.id);
+        if (botao.dataset.acao === "excluir") excluir(botao.dataset.id);
+    });
 
-carregarCategorias();
+    // Pesquisa local (filtra a lista já carregada)
+    searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const termo = searchInput.value.trim().toLowerCase();
+        renderizar(categorias.filter((c) => c.nome.toLowerCase().includes(termo)));
+    });
+
+    sessao.then(carregar);
+})();
