@@ -6,9 +6,18 @@ Projeto Final da Disciplina de Sistema Web: sistema web interno para controlar e
 
 | Recurso | Link |
 |---|---|
-| Repositório | _preencher_ |
-| Front-end (Firebase Hosting) | _preencher_ |
-| API (Render) | _preencher_ |
+| Repositório | https://github.com/jananardi/Sistema-de-Controle-de-Manutencao-de-Equipamentos |
+| Front-end (Firebase Hosting) | https://sistema-manutencao-9ae00.web.app |
+| API (Render) | https://sistema-manutencao-tvzu.onrender.com |
+
+## Usuários de teste
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Administrador | administrador@exemplo.com | 123456 |
+| Técnico | tecnico.teste@exemplo.com | 123456 |
+
+> Novas contas criadas pela tela de login recebem automaticamente o perfil **Técnico**.
 
 ## Funcionalidades
 
